@@ -1,9 +1,135 @@
-﻿﻿# SCRIPT RUN AS ADMIN
-If (!([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]"Administrator")) {
-    $realPath = if ($PSCommandPath) { $PSCommandPath } elseif ($MyInvocation.MyCommand.Path) { $MyInvocation.MyCommand.Path } else { Join-Path (Get-Location).Path "MSI-Afterburner-Standalone.ps1" }
-    Start-Process PowerShell.exe -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -File `"{0}`"" -f $realPath) -Verb RunAs
-    Exit
+﻿﻿# ==============================================================================
+# MSI Afterburner & RTSS Standalone Installer (Stock Clocks, Clean OSD)
+# ==============================================================================
+
+# --- 1. ОКРУЖЕНИЕ, ИНЖЕНЕРНЫЙ ЛОГ И ОЧИСТКА TEMP ---
+$script:InstallTimer = [System.Diagnostics.Stopwatch]::StartNew()
+$script:ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
+$script:SessionTempDir = Join-Path $env:TEMP ("MSISuite_" + $PID)
+
+function Clear-SuiteTempArtifacts {
+    $tempTargets = @(
+        $script:SessionTempDir,
+        "$env:TEMP\msiafterburner467.zip",
+        "$env:TEMP\msiafterburner467",
+        "$env:TEMP\msiafterburner.exe",
+        "$env:TEMP\nvidiaProfileInspector.zip",
+        "$env:TEMP\npi"
+    )
+    foreach ($item in $tempTargets) {
+        if ($item -and (Test-Path $item)) {
+            Remove-Item -Path $item -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    Get-ChildItem -Path $env:TEMP -Filter "MSISuite_*" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+
+    $legacyLogs = Join-Path $script:ScriptDir "Logs"
+    if (Test-Path $legacyLogs) {
+        Get-ChildItem -Path $legacyLogs -Filter "MsiInstaller*.log" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        if (@(Get-ChildItem -Path $legacyLogs -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+            Remove-Item -Path $legacyLogs -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
+
+function Write-InstallerLog {
+    param(
+        [Parameter(Mandatory=$true)][ValidateSet("INFO","OK","WARN","ERROR","DEBUG","STEP")][string]$Level,
+        [Parameter(Mandatory=$true)][string]$Action,
+        [Parameter(Mandatory=$true)][string]$Message,
+        [System.Diagnostics.Stopwatch]$Timer = $null
+    )
+    $null = $Action
+    $dur = if ($Timer) { " ({0:N2} с)" -f ($Timer.ElapsedMilliseconds / 1000) } else { "" }
+
+    if ($Level -eq "STEP") {
+        Write-Host "`n── $Action $Message" -ForegroundColor Cyan
+        return
+    }
+
+    $prefix = switch ($Level) {
+        "OK"    { "   ✓" }
+        "WARN"  { "   !" }
+        "ERROR" { "   ✖" }
+        "DEBUG" { "   ·" }
+        default { "   •" }
+    }
+    $color = switch ($Level) {
+        "OK"    { "Green" }
+        "INFO"  { "Gray" }
+        "WARN"  { "Yellow" }
+        "ERROR" { "Red" }
+        "DEBUG" { "DarkGray" }
+        default { "Gray" }
+    }
+    Write-Host "$prefix $Message$dur" -ForegroundColor $color
+}
+
+function Show-InstallerProgress {
+    param([int]$Step, [int]$TotalSteps, [string]$Activity)
+    $pct = [math]::Round(($Step / $TotalSteps) * 100)
+    Write-InstallerLog -Level "STEP" -Action ("[Шаг {0}/{1} · {2}%]" -f $Step, $TotalSteps, $pct) -Message $Activity
+}
+
+function Test-AdministratorPrivileges {
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]"Administrator")
+    if (-not $isAdmin) {
+        $realPath = if ($PSCommandPath) { $PSCommandPath } elseif ($MyInvocation.MyCommand.Path) { $MyInvocation.MyCommand.Path } else { "$script:ScriptDir\MSI-Afterburner-Standalone.ps1" }
+        Write-InstallerLog -Level "WARN" -Action "UAC" -Message "Нужны права Администратора для записи в Program Files — перезапуск..."
+        Start-Process PowerShell.exe -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -File `"{0}`"" -f $realPath) -Verb RunAs
+        Exit
+    }
+    Write-InstallerLog -Level "OK" -Action "UAC" -Message "Права Администратора подтверждены."
+}
+
+function Stop-ComponentGraceful {
+    param([string[]]$ProcessNames, [int]$TimeoutMs = 2500)
+    $closedAny = $false
+    foreach ($pName in $ProcessNames) {
+        $procs = Get-Process -Name $pName -ErrorAction SilentlyContinue
+        foreach ($proc in $procs) {
+            if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
+                Write-InstallerLog -Level "INFO" -Action "Process" -Message "Закрываем $pName (PID $($proc.Id)) перед обновлением настроек..."
+                if ($proc.CloseMainWindow()) { $closedAny = $true }
+            }
+        }
+    }
+    if ($closedAny) {
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        while ($sw.ElapsedMilliseconds -lt $TimeoutMs) {
+            $alive = Get-Process -Name $ProcessNames -ErrorAction SilentlyContinue
+            if (-not $alive) {
+                $sw.Stop()
+                Write-InstallerLog -Level "OK" -Action "Process" -Message "Активные окна закрыты штатно." -Timer $sw
+                return
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        $sw.Stop()
+    }
+    $stillAlive = Get-Process -Name $ProcessNames -ErrorAction SilentlyContinue
+    if ($stillAlive) {
+        $names = ($stillAlive.ProcessName | Select-Object -Unique) -join ", "
+        Write-InstallerLog -Level "INFO" -Action "Process" -Message "Остановка фоновых процессов: $names..."
+        $stillAlive | Stop-Process -Force -ErrorAction SilentlyContinue
+        Write-InstallerLog -Level "OK" -Action "Process" -Message "Фоновые процессы остановлены."
+    }
+}
+
+function Backup-ConfigurationFiles {
+    param([string]$SourceDir, [string]$BackupDir)
+    if (Test-Path $SourceDir) {
+        Get-ChildItem -Path $SourceDir -Directory -Filter "Backup_*" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -Path $BackupDir -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null
+        $cfgFiles = @(Get-ChildItem -Path $SourceDir -Filter "*.cfg" -ErrorAction SilentlyContinue)
+        foreach ($f in $cfgFiles) {
+            Copy-Item -Path $f.FullName -Destination $BackupDir -Force -ErrorAction SilentlyContinue
+        }
+        Write-InstallerLog -Level "OK" -Action "Backup" -Message "Сохранена резервная копия ($($cfgFiles.Count) файл.) в: $BackupDir"
+    }
+}
+
+# --- 2. ИНИЦИАЛИЗАЦИЯ И ПРОВЕРКА ПРАВ ---
 $Host.UI.RawUI.WindowTitle = "MSI Afterburner + RTSS Standalone [Administrator]"
 $Host.UI.RawUI.BackgroundColor = "Black"
 $Host.PrivateData.ProgressBackgroundColor = "Black"
@@ -13,34 +139,41 @@ Clear-Host
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
+Write-Host "====================================================================" -ForegroundColor DarkCyan
+Write-Host "   MSI Afterburner & RTSS Suite  •  Пресет «Standalone» (Базовый)   " -ForegroundColor Cyan
+Write-Host "====================================================================" -ForegroundColor DarkCyan
+
+Show-InstallerProgress -Step 1 -TotalSteps 7 -Activity "Проверка прав администратора"
+Test-AdministratorPrivileges
+
+Show-InstallerProgress -Step 2 -TotalSteps 7 -Activity "Проверка установленных программ (MSI Afterburner и RTSS)"
 $MsiDir = "$env:SystemDrive\Program Files (x86)\MSI Afterburner"
 $RtssDir = "$env:SystemDrive\Program Files (x86)\RivaTuner Statistics Server"
 $MsiExe = "$MsiDir\MSIAfterburner.exe"
 $RtssExe = "$RtssDir\RTSS.exe"
 
-Write-Host "==========================================================" -ForegroundColor DarkCyan
-Write-Host "   MSI Afterburner & RTSS: Чистая установка (Standalone)  " -ForegroundColor Cyan
-Write-Host "==========================================================" -ForegroundColor DarkCyan
-Write-Host "GPU 'Power' & 'Power Percent' logging disabled (prevents 1% low stutter)`n" -ForegroundColor DarkGray
-
 $isMsiInstalled = Test-Path $MsiExe
 $isRtssInstalled = Test-Path $RtssExe
 
 if ($isMsiInstalled -and $isRtssInstalled) {
-    Write-Host "[OK] MSI Afterburner и RTSS уже установлены. Пропуск загрузки." -ForegroundColor Green
+    Write-InstallerLog -Level "OK" -Action "Check" -Message "MSI Afterburner и RTSS уже установлены — скачивание не требуется."
 } else {
+    Show-InstallerProgress -Step 3 -TotalSteps 7 -Activity "Загрузка и тихая установка программ (без лишних модулей)"
+    Write-InstallerLog -Level "INFO" -Action "Download" -Message "Проверяем подключение к интернету..."
     $hasNet = [System.Net.NetworkInformation.NetworkInterface]::GetIsNetworkAvailable()
     if (-not $hasNet) {
-        Write-Host "Internet Connection Required`n" -ForegroundColor Red
+        Write-InstallerLog -Level "ERROR" -Action "Network" -Message "Нет подключения к интернету — установка невозможна."
         Pause
-        exit
+        exit 1
     }
 
-    $AbZip = "$env:TEMP\msiafterburner467.zip"
-    $AbDir = "$env:TEMP\msiafterburner467"
+    New-Item -Path $script:SessionTempDir -ItemType Directory -Force | Out-Null
+    $AbZip = Join-Path $script:SessionTempDir "msiafterburner467.zip"
+    $AbDir = Join-Path $script:SessionTempDir "msiafterburner467"
     $AbSetup = $null
+    $dlTimer = [System.Diagnostics.Stopwatch]::StartNew()
     try {
-        Write-Host "[INFO] Скачивание MSI Afterburner 4.6.7 Beta 2..." -ForegroundColor White
+        Write-InstallerLog -Level "INFO" -Action "Download" -Message "Скачиваем официальный установщик MSI Afterburner..."
         Invoke-WebRequest -Uri "https://download.msi.com/uti_exe/vga/MSIAfterburnerSetup467Beta2.zip" -OutFile $AbZip -UseBasicParsing -ErrorAction Stop
         Expand-Archive -Path $AbZip -DestinationPath $AbDir -Force
         $WrapperExe = (Get-ChildItem -Path $AbDir -Filter "*.exe" -Recurse | Select-Object -First 1).FullName
@@ -60,19 +193,25 @@ if ($isMsiInstalled -and $isRtssInstalled) {
         } catch {
             $AbSetup = $WrapperExe
         }
+        $dlTimer.Stop()
+        Write-InstallerLog -Level "OK" -Action "Download" -Message "Установщик загружен и распакован во временную папку." -Timer $dlTimer
     } catch {
-        Write-Host "MSI beta link failed, falling back to stable release`n" -ForegroundColor Yellow
-        $AbSetup = "$env:TEMP\msiafterburner.exe"
+        Write-InstallerLog -Level "WARN" -Action "Download" -Message "Основной сервер MSI недоступен, пробуем резервное зеркало..."
+        $AbSetup = Join-Path $script:SessionTempDir "msiafterburner.exe"
         Invoke-WebRequest -Uri "https://github.com/FR33THYFR33THY/Ultimate/releases/download/Files/msiafterburner.exe" -OutFile $AbSetup -UseBasicParsing
+        $dlTimer.Stop()
+        Write-InstallerLog -Level "OK" -Action "Download" -Message "Установщик загружен с резервного зеркала." -Timer $dlTimer
     }
 
     if (!$AbSetup -or !(Test-Path $AbSetup)) {
-        Write-Host "ERROR: installer download failed, nothing to install!" -ForegroundColor Red
+        Write-InstallerLog -Level "ERROR" -Action "Install" -Message "Не удалось скачать установщик MSI Afterburner!"
+        Clear-SuiteTempArtifacts
         Pause
-        exit
+        exit 1
     }
 
-    Get-Process -Name "MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Stop-ComponentGraceful -ProcessNames @("MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64")
+    Write-InstallerLog -Level "INFO" -Action "Install" -Message "Тихая установка MSI Afterburner и RTSS (блокируем веб-загрузчики DirectX/VC++)..."
     $ifeo = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options"
     $redistList = @("dxwebsetup.exe", "VCRedistWebSetup.exe", "vc_redist.x86.exe", "vc_redist.x64.exe")
     foreach ($exe in $redistList) {
@@ -89,28 +228,19 @@ if ($isMsiInstalled -and $isRtssInstalled) {
         foreach ($exe in $redistList) {
             Remove-Item -Path "$ifeo\$exe" -Recurse -Force -ErrorAction SilentlyContinue
         }
-        Remove-Item -Path $AbZip -Force -ErrorAction SilentlyContinue
-        Remove-Item -Path $AbDir -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -Path "$env:TEMP\msiafterburner.exe" -Force -ErrorAction SilentlyContinue
+        Clear-SuiteTempArtifacts
     }
+    Write-InstallerLog -Level "OK" -Action "Install" -Message "Программы установлены, временные архивы удалены."
 }
 
 # Остановка активных процессов и создание резервной копии перед перезаписью конфигов
-Get-Process -Name "MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Show-InstallerProgress -Step 4 -TotalSteps 7 -Activity "Остановка процессов и резервное копирование конфигов"
+Stop-ComponentGraceful -ProcessNames @("MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64")
 $backupTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-foreach ($srcPair in @(
-    @{ Src = "$MsiDir\Profiles"; Dst = "$MsiDir\Profiles\Backup_$backupTimestamp" },
-    @{ Src = "$RtssDir\Profiles"; Dst = "$RtssDir\Profiles\Backup_$backupTimestamp" }
-)) {
-    if (Test-Path $srcPair.Src) {
-        New-Item -Path $srcPair.Dst -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null
-        Get-ChildItem -Path $srcPair.Src -Filter "*.cfg" -ErrorAction SilentlyContinue | ForEach-Object {
-            Copy-Item -Path $_.FullName -Destination $srcPair.Dst -Force -ErrorAction SilentlyContinue
-        }
-    }
-}
+Backup-ConfigurationFiles -SourceDir "$MsiDir\Profiles" -BackupDir (Join-Path $MsiDir "Profiles\Backup_$backupTimestamp")
+Backup-ConfigurationFiles -SourceDir "$RtssDir\Profiles" -BackupDir (Join-Path $RtssDir "Profiles\Backup_$backupTimestamp")
 
-# new profiles folder
+Show-InstallerProgress -Step 5 -TotalSteps 7 -Activity "Запись чистых настроек MSI Afterburner и RTSS (без разгона)"
 New-Item -Path "$env:SystemDrive\Program Files (x86)\MSI Afterburner" -Name "Profiles" -ItemType Directory -ErrorAction SilentlyContinue | Out-Null
 
 # ---------- 1. ОСНОВНЫЕ НАСТРОЙКИ MSI AFTERBURNER (ВАШИ) ----------
@@ -3195,30 +3325,72 @@ EnableHooking		= 1
 "@
 Set-Content -Path "$RtssRoot\ProfileTemplates\FurMark.exe.cfg" -Value $FurMarkExeCfg -Force
 
-# ---------- 4. ЗАПУСК И ПРОВЕРКА РЕЗУЛЬТАТА ----------
-if (Test-Path $MsiExe) {
+# Сохраняем ярлыки в меню «Пуск»
+Move-Item -Path "$env:AppData\Microsoft\Windows\Start Menu\Programs\MSI Afterburner\MSI Afterburner.lnk" -Destination "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Force -ErrorAction SilentlyContinue | Out-Null
+Move-Item -Path "$env:AppData\Microsoft\Windows\Start Menu\Programs\RivaTuner Statistics Server\RivaTuner Statistics Server.lnk" -Destination "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Force -ErrorAction SilentlyContinue | Out-Null
+Remove-Item "$env:AppData\Microsoft\Windows\Start Menu\Programs\MSI Afterburner" -Recurse -Force -ErrorAction SilentlyContinue | Out-Null
+Remove-Item "$env:AppData\Microsoft\Windows\Start Menu\Programs\RivaTuner Statistics Server" -Recurse -Force -ErrorAction SilentlyContinue | Out-Null
+
+# ---------- 4. ЗАПУСК И ПРОВЕРКА ----------
+Show-InstallerProgress -Step 6 -TotalSteps 7 -Activity "Запуск MSI Afterburner (RTSS остаётся независимым)"
+$task = Get-ScheduledTask -TaskName "MSIAfterburner" -ErrorAction SilentlyContinue
+if ($task) {
+    Start-ScheduledTask -TaskName "MSIAfterburner"
+} elseif (Test-Path $MsiExe) {
     Start-Process -FilePath $MsiExe -ArgumentList "-s -m" -WindowStyle Hidden
 }
 
-Write-Host "`nCheck:"
+$procWaitSw = [System.Diagnostics.Stopwatch]::StartNew()
+$msiProc = $null
+while ($procWaitSw.ElapsedMilliseconds -lt 5000) {
+    $msiProc = Get-Process -Name "MSIAfterburner" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($msiProc) { break }
+    Start-Sleep -Milliseconds 150
+}
+$procWaitSw.Stop()
+if ($msiProc) {
+    Write-InstallerLog -Level "OK" -Action "Process" -Message "MSI Afterburner работает в трее (PID: $($msiProc.Id))." -Timer $procWaitSw
+} else {
+    Write-InstallerLog -Level "WARN" -Action "Process" -Message "MSI Afterburner не обнаружен в списке процессов."
+}
+
+Show-InstallerProgress -Step 7 -TotalSteps 7 -Activity "Финальная проверка файлов и очистка %TEMP%"
 $files = @(
-"$env:SystemDrive\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe",
-"$env:SystemDrive\Program Files (x86)\MSI Afterburner\Profiles\MSIAfterburner.cfg",
-"$RtssRoot\RTSS.exe",
-"$RtssRoot\Profiles\Config",
-"$RtssRoot\Profiles\Global",
-"$RtssClient\OverlayEditor.cfg",
-"$RtssClient\HotkeyHandler.cfg",
-"$RtssClient\Overlays\fr33thy.ovl",
-"$RtssRoot\DesktopOverlayHost.cfg",
-"$RtssRoot\ProfileTemplates\FurMark.exe.cfg"
+    "$env:SystemDrive\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe",
+    "$env:SystemDrive\Program Files (x86)\MSI Afterburner\Profiles\MSIAfterburner.cfg",
+    "$RtssRoot\RTSS.exe",
+    "$RtssRoot\Profiles\Config",
+    "$RtssRoot\Profiles\Global",
+    "$RtssClient\OverlayEditor.cfg",
+    "$RtssClient\HotkeyHandler.cfg",
+    "$RtssClient\Overlays\fr33thy.ovl",
+    "$RtssRoot\DesktopOverlayHost.cfg",
+    "$RtssRoot\ProfileTemplates\FurMark.exe.cfg"
 )
-foreach ($f in $files) {
-    if (Test-Path $f) { Write-Host ("OK    " + $f) -ForegroundColor Green }
-    else { Write-Host ("FAIL  " + $f) -ForegroundColor Red }
+$missingFiles = @($files | Where-Object { -not (Test-Path $_) })
+Clear-SuiteTempArtifacts
+
+if ($missingFiles.Count -eq 0) {
+    Write-InstallerLog -Level "OK" -Action "Check" -Message "Все $($files.Count) конфигов и модулей проверены и на месте."
+} else {
+    Write-InstallerLog -Level "WARN" -Action "Check" -Message "Отсутствуют файлы: $($missingFiles -join ', ')"
 }
 
 if (!(Test-Path "$RtssClient\OverlayEditor.dll")) {
-    Write-Host "`n[INFO] OverlayEditor.dll не обнаружен (стандартный OSD Afterburner работает штатно; для ручных .ovl-шаблонов можно доустановить RTSS с guru3d.com)." -ForegroundColor Yellow
+    Write-InstallerLog -Level "INFO" -Action "OSD" -Message "Стандартный OSD работает штатно (для ручных .ovl шаблонов можно доустановить OverlayEditor)."
 }
+Write-InstallerLog -Level "OK" -Action "Clean" -Message "Временные файлы (%TEMP%) удалены. Лишняя папка Logs не создавалась."
+
+$script:InstallTimer.Stop()
+$totalSec = [math]::Round($script:InstallTimer.ElapsedMilliseconds / 1000, 2)
+
+Write-Host "`n====================================================================" -ForegroundColor Green
+Write-Host "   ГОТОВО • MSI Afterburner + RTSS («Standalone» Чистый сток)       " -ForegroundColor Green
+Write-Host "====================================================================" -ForegroundColor Green
+Write-Host ("   MSI Afterburner  : " + $(if ($msiProc) { "Работает в трее (PID: $($msiProc.Id))" } else { "Не запущен" })) -ForegroundColor White
+Write-Host "   RivaTuner (RTSS) : Отвязан от Afterburner (запуск вручную из «Пуск»)" -ForegroundColor White
+Write-Host "   Частоты и драйвер: Стоковые (без разгона и изменений NVIDIA)" -ForegroundColor Cyan
+Write-Host "   Мусор и TEMP     : Всё очищено (%TEMP% чист, папки Logs нет)" -ForegroundColor Gray
+Write-Host ("   Время настройки  : $totalSec сек") -ForegroundColor Green
+Write-Host "====================================================================`n" -ForegroundColor Green
 

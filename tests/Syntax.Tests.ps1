@@ -65,9 +65,19 @@ if (Test-Path $rtssHotkey) {
     Assert-Test -Name "HotkeyHandler.cfg contains OSDToggleHotkey=00040031" -Condition ($content -match "OSDToggleHotkey\s*=\s*00040031")
 }
 
-# 4. Static Analyzer Error Gate (if PSScriptAnalyzer module is present)
+# 4. Zero-Clutter Logging & Temp Cleanup Contract
+Write-Host "`nTest Group 4: Zero-Clutter Logging & Temp Cleanup Contracts" -ForegroundColor Yellow
+foreach ($name in @("MSI-Afterburner-Moi.ps1", "MSI-Afterburner-NextGen.ps1", "MSI-Afterburner-Standalone.ps1")) {
+    $raw = [System.IO.File]::ReadAllText((Join-Path $root $name))
+    $createsLogs = ($raw -match 'New-Item[^\r\n]*LogDir')
+    $hasCleanup = ($raw -match 'Clear-SuiteTempArtifacts')
+    Assert-Test -Name "No Logs folder creation: $name" -Condition (-not $createsLogs) -Details "Still creates Logs directory"
+    Assert-Test -Name "Temp cleanup helper present: $name" -Condition $hasCleanup -Details "Missing Clear-SuiteTempArtifacts"
+}
+
+# 5. Static Analyzer Error Gate (if PSScriptAnalyzer module is present)
 if (Get-Module -ListAvailable -Name PSScriptAnalyzer) {
-    Write-Host "`nTest Group 4: PSScriptAnalyzer Error Checks" -ForegroundColor Yellow
+    Write-Host "`nTest Group 5: PSScriptAnalyzer Error Checks" -ForegroundColor Yellow
     foreach ($s in $scripts) {
         $psaErrors = @(Invoke-ScriptAnalyzer -Path $s.FullName -Severity Error)
         $errInfo = if ($psaErrors.Count -gt 0) { "$($psaErrors[0].RuleName) at L$($psaErrors[0].Line)" } else { "" }
