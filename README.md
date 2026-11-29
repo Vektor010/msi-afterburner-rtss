@@ -4,69 +4,100 @@
 
 # MSI Afterburner & RTSS Suite
 
-Набор готовых автоматизированных скриптов установки, настройки и мониторинга для Windows 10 / 11 (x64)
+**Автоматическая настройка оверлея, мониторинга и профилей производительности для Windows 10 / 11 (x64)**
 
-[![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases)
-[![PowerShell 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-397BFF?logo=powershell&logoColor=white&style=for-the-badge)](https://github.com/PowerShell/PowerShell)
-[![Windows 10 / 11 x64](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-9B5CFF?logo=windows&logoColor=white&style=for-the-badge)](https://www.microsoft.com/windows)
-[![License: MIT](https://img.shields.io/badge/License-MIT-EAF3FF?style=for-the-badge)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/tag/v1.2.0)
+[![Telegram](https://img.shields.io/badge/Telegram-NexCore_PC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-397BFF?logo=powershell&logoColor=white&style=for-the-badge)](https://learn.microsoft.com/powershell/)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-9B5CFF?logo=windows&logoColor=white&style=for-the-badge)](https://www.microsoft.com/windows)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
+
+<br>
+
+**🇷🇺 Русский** &nbsp;•&nbsp; [🇬🇧 English](README_EN.md)
+<br><br>
+[Быстрый старт](#-быстрый-старт) &nbsp;•&nbsp; [Какой пресет выбрать](#-сравнение-пресетов) &nbsp;•&nbsp; [Управление](#-горячие-клавиши) &nbsp;•&nbsp; [FAQ](#-частые-вопросы) &nbsp;•&nbsp; [Telegram-канал](https://t.me/nexcorepc)
 
 </div>
 
 ---
 
-<p align="center">
-  <img src="assets/neural-monitor.gif" alt="Live OSD Monitoring" width="680">
-</p>
+> [!TIP]
+> **Мой Telegram-канал [t.me/nexcorepc](https://t.me/nexcorepc)** — свежие твики Windows, оптимизация игр, гайды по железу, андервольтингу и новые релизы скриптов выходят там первыми.
 
-## Что это за проект
+---
 
-Набор идемпотентных PowerShell-скриптов для быстрой установки и настройки **MSI Afterburner** и **RivaTuner Statistics Server (RTSS)** без лишних установочных модулей (без DirectX/VCRedist веб-загрузчиков):
+## Зачем этот проект (простыми словами)
 
-* **Независимая работа Afterburner и RTSS (`EnableServer=0`, `SingleTrayIconMode=0`)**:
-  MSI Afterburner запускается с Windows один и **не тянет за собой в фон RTSS**, `EncoderServer64` и `RTSSHooksLoader64`.
-  Когда нужен RTSS (например, ограничение FPS или оверлей), вы запускаете **RivaTuner Statistics Server** из меню «Пуск» — и у него отображается собственный значок в трее.
-* **Чистый экран при старте (`EnableOSD=0`)**: оверлей скрыт по умолчанию и включается/выключается вручную клавишами **`Alt + 1`**.
-* **Античит-исключения для игр**: в `Profiles\` сразу прописан `EnableHooking=0` для CS2, Valorant, FACEIT/EAC/BattlEye и др.
-* **Автоматические бэкапы**: перед перезаписью старые конфиги сохраняются в `Profiles\Backup_YYYYMMDD_HHMMSS`.
-* **Идемпотентность**: если Afterburner и RTSS уже установлены, скрипт обновляет конфиги без повторного скачивания дистрибутивов.
+После переустановки Windows настраивать **MSI Afterburner** и **RivaTuner Statistics Server (RTSS)** вручную долго: нужно отключать лишние загрузчики DirectX/VCRedist, расставлять десятки датчиков по цветам, настраивать графики фреймтайма и прописывать исключения для игр с античитами.
+
+Этот репозиторий делает всё **одним запуском `Setup.ps1`**:
+
+* **Независимый запуск RTSS (`EnableServer=0`, `SingleTrayIconMode=0`)**: MSI Afterburner запускается с Windows сам и **не тянет за собой в фон RTSS** (`RTSS.exe`, `EncoderServer64`, `RTSSHooksLoader64`). Когда нужен ограничитель FPS или оверлей — вы сами запускаете RTSS из меню «Пуск», и его иконка нормально отображается в трее.
+* **Чистый экран при старте (`EnableOSD=0`)**: счётчик не мешает на рабочем столе и при входе в матч — включается и скрывается в игре нажатием <kbd>Alt</kbd> + <kbd>1</kbd>.
+* **Тихая установка без мусора**: скачивает установщик без сетевых веб-установщиков DirectX / VC++ Redist и автоматически чистит временные файлы из `%TEMP%`.
+* **Резервные копии перед изменениями**: старые `.cfg` автоматически сохраняются в `Profiles\Backup_YYYYMMDD_HHMMSS`.
+* **Идемпотентность**: если Afterburner и RTSS уже стоят на ПК, скрипт просто обновит конфиги за пару секунд без повторного скачивания.
+
+```mermaid
+flowchart LR
+    A["Setup.ps1 (От Администратора)"] --> B{"Выбор пресета"}
+    B -->|"[1] NextGen"| C["Компактный HUD для шутеров"]
+    B -->|"[2] Moi"| D["Полная телеметрия CPU0..15"]
+    B -->|"[3] Standalone"| E["Сток без разгона и профиля NVIDIA"]
+    C & D --> F["Безопасная проверка GPU: RTX 5080 (DEV_2C02)?"]
+    F -->|"Да"| G["VFCurve + профиль NVIDIA"]
+    F -->|"Другая NVIDIA / AMD / Intel"| H["Сток частоты + безопасный OSD"]
+    E & G & H --> I["Afterburner в автозапуске • RTSS отдельный запуск в трей"]
+```
 
 ---
 
 ## Быстрый старт
 
-Откройте **PowerShell от имени Администратора** в папке репозитория и запустите:
+1. Скачайте релиз [**v1.2.0**](https://github.com/Vektor010/msi-afterburner-rtss/releases/tag/v1.2.0) (или клонируйте репозиторий).
+2. Откройте **PowerShell от имени Администратора** в папке со скриптами и выполните:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 ```
 
-Выберите один из трёх пресетов:
+3. Введите номер нужного варианта (`1`, `2`, `3`) или `T` для запуска проверки скриптов.
 
-| Вариант | Скрипт | Что ставит и настраивает |
-|---|---|---|
-| `[1] NextGen` | [`MSI-Afterburner-NextGen.ps1`](MSI-Afterburner-NextGen.ps1) | Минималистичный киберспортивный HUD (FPS, фреймтайм, 1% Low, общие GPU/CPU) + профиль NVIDIA для карт GeForce |
-| `[2] Moi` | [`MSI-Afterburner-Moi.ps1`](MSI-Afterburner-Moi.ps1) | Подробный мониторинг каждого ядра CPU (`CPU0..15`), частоты, память, кривые + профиль NVIDIA для карт GeForce |
-| `[3] Standalone` | [`MSI-Afterburner-Standalone.ps1`](MSI-Afterburner-Standalone.ps1) | Базовая чистая установка Afterburner + RTSS **без** разгона GPU и без профиля NVIDIA |
-
-<div align="center">
-  <img src="assets/rtss-overlay-preview.png" alt="NextGen vs Moi Layouts" width="880">
-</div>
-
-> **Про разгон RTX 5080:** кривые напряжения (`VFCurve`) и разгон памяти применяются в `NextGen` и `Moi` **только** при обнаружении соответствующего Device ID (`DEV_2C02`). На всех остальных видеокартах NVIDIA, AMD и Intel частоты остаются на стоке.
+> [!IMPORTANT]
+> **Защита видеокарты от случайного разгона:** кривые андервольта/разгона (`VFCurve` и смещение памяти) в пресетах `NextGen` и `Moi` применяются **только** при точном обнаружении `PCI Device ID` видеокарты **RTX 5080 (`DEV_2C02`)**. На всех остальных картах NVIDIA, AMD и Intel частоты и вольтаж остаются строго в стоке.
 
 ---
 
-## Горячие клавиши и управление
+## Сравнение пресетов
+
+<div align="center">
+  <img src="assets/rtss-overlay-preview.png" alt="Сравнение NextGen и Moi" width="900">
+</div>
+
+| Характеристика | 🟢 NextGen | 🟣 Moi | 🔵 Standalone |
+|---|:---:|:---:|:---:|
+| **Сценарий** | Шутеры (CS2, Valorant, Apex) | Стресс-тесты, бенчмарки | Чистая установка |
+| **Загруженность экрана** | Минимальная (компактный HUD) | Подробная (поядерная сетка) | Стандартная |
+| **FPS, Frametime (мс), 1% & 0.1% Low** | ✅ Включено | ✅ Включено | ✅ Включено |
+| **Отдельно каждое ядро `CPU0..15`** | ❌ Общий CPU | ✅ Все ядра (частота / °C / %) | ✅ Все ядра |
+| **RTSS отвязан от Afterburner** | ✅ `EnableServer=0` | ✅ `EnableServer=0` | ✅ `EnableServer=0` |
+| **Значок RTSS в трее при запуске** | ✅ Видим | ✅ Видим | ✅ Видим |
+| **Профиль NVIDIA (Inspector `.nip`)** | ✅ Только на NVIDIA | ✅ Только на NVIDIA | 🛡️ Не трогает драйвер |
+| **Совместимость AMD / Intel** | ✅ Полная | ✅ Полная | ✅ Полная |
+
+---
+
+## Горячие клавиши
 
 | Комбинация | Действие |
 |---|---|
-| **`Alt + 1`** | Показать / скрыть оверлей (OSD) |
-| **`Alt + F1`** | Профиль Afterburner #1 |
-| **`Alt + F2`** | Профиль Afterburner #2 |
+| <kbd>Alt</kbd> + <kbd>1</kbd> | Показать или скрыть оверлей (OSD) прямо в игре |
+| <kbd>Alt</kbd> + <kbd>F1</kbd> | Профиль Afterburner №1 |
+| <kbd>Alt</kbd> + <kbd>F2</kbd> | Профиль Afterburner №2 |
 
-* **Ограничитель кадров (FPS Limit) / свой оверлей:** откройте **RivaTuner Statistics Server** из меню «Пуск» (ярлык сохраняется при установке).
-* **Отображение датчиков Afterburner в RTSS OSD:** по умолчанию `EnableServer=0`, чтобы RTSS не висел в фоне постоянно. Если понадобится выводить датчики Afterburner поверх игры — включите сервер мониторинга (или запустите RTSS и выставите `EnableServer=1` в `MSIAfterburner.cfg`).
+> [!NOTE]
+> **О раздельном запуске:** так как `EnableServer=0`, RTSS по умолчанию **не запускается сам вместе с Windows** и не держит фоновые процессы в памяти. Если вам нужно ограничить FPS в игре (Framerate limit) или включить оверлей — откройте **RivaTuner Statistics Server** через меню «Пуск» (скрипт сохраняет туда ярлык). Если нужно постоянно выводить датчики Afterburner поверх игры — включите `EnableServer=1` в настройках Afterburner.
 
 ---
 
@@ -74,41 +105,70 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 ```text
 msi-afterburner-rtss/
-├── Setup.ps1                         # Главный интерактивный лаунчер
-├── MSI-Afterburner-NextGen.ps1       # Пресет: компактный игровой HUD
-├── MSI-Afterburner-Moi.ps1           # Пресет: детальная поядерная телеметрия
-├── MSI-Afterburner-Standalone.ps1    # Чистая установка без разгона и профиля NVIDIA
-├── README.md                         # Документация
-├── LICENSE                           # Лицензия MIT
-├── assets/                           # Изображения для README
-├── tools/                            # Портативный nvidiaProfileInspector + NV-Esports-Ultimate.nip
+├── Setup.ps1                        # Интерактивный лаунчер выбора пресета и тестов
+├── MSI-Afterburner-NextGen.ps1      # Пресет 1: компактный киберспортивный оверлей
+├── MSI-Afterburner-Moi.ps1          # Пресет 2: детальный мониторинг ядер и температур
+├── MSI-Afterburner-Standalone.ps1   # Пресет 3: чистая установка без разгона и профиля GPU
+├── README.md                        # Документация (Русский)
+├── README_EN.md                     # Documentation (English)
+├── LICENSE                          # Лицензия MIT
+├── assets/                          # Баннер и схема оверлеев
+├── tools/                           # Портативный nvidiaProfileInspector + NV-Esports-Ultimate.nip
 └── tests/
-    └── Syntax.Tests.ps1              # Проверка AST, UTF-8 BOM и конфига
+    └── Syntax.Tests.ps1             # Проверка синтаксиса AST, UTF-8 BOM и ключей конфига
 ```
 
 ---
 
-## Проверка перед коммитом
+## Частые вопросы
+
+<details>
+<summary><b>1. Почему RTSS не появляется в диспетчере задач после перезагрузки?</b></summary>
+<br>
+Это сделано специально начиная с <b>v1.2.0</b> (<code>EnableServer=0</code>): RTSS больше не запускается насильно вместе с MSI Afterburner. Запускайте <b>RivaTuner Statistics Server</b> из меню «Пуск» только тогда, когда нужен оверлей или ограничитель FPS — его иконка сразу появится в трее.
+</details>
+
+<details>
+<summary><b>2. Как выставить ровный FPS (Frame Pacing) для мониторов 144 / 240 / 360 Гц?</b></summary>
+<br>
+Запустите <b>RivaTuner Statistics Server</b> из меню «Пуск», выберите глобальный профиль и укажите в поле <b>Framerate limit</b> значение на 3–4 кадра ниже частоты монитора с G-Sync / FreeSync (например, <code>141</code> для 144 Гц, <code>237</code> для 240 Гц).
+</details>
+
+<details>
+<summary><b>3. Безопасно ли для CS2, Valorant, FACEIT, EAC, BattlEye?</b></summary>
+<br>
+Да. Для античитов и соревновательных клиентов в папке <code>Profiles\</code> автоматически создаются исключения с <code>EnableHooking=0</code> (CS2, Valorant, Rust, Apex, BF2042, EFT, R6 и др.), чтобы античит не конфликтовал с хуком оверлея.
+</details>
+
+<details>
+<summary><b>4. Как проверить скрипты после своих правок?</b></summary>
+<br>
+Запустите встроенный набор тестов:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Syntax.Tests.ps1
 ```
 
-Проверяет:
-1. Отсутствие синтаксических ошибок (PowerShell AST) во всех `.ps1` скриптах.
-2. Наличие заголовка **UTF-8 with BOM** (`0xEF 0xBB 0xBF`) для корректной работы русского текста в PowerShell 5.1.
-3. Ключевые параметры в установленном `MSIAfterburner.cfg` (`EnableServer=0`, `SingleTrayIconMode=0`, `OSDToggleHotkey=00040031h`) и `HotkeyHandler.cfg`.
+Он проверяет синтаксис всех PowerShell-скриптов, обязательный заголовок UTF-8 BOM (для русского текста в PowerShell 5.1) и актуальные ключи установленного конфига.
+</details>
 
 ---
 
-## История изменений (кратко)
+## Поддержать проект и следить за обновлениями
 
-* **v1.2.0:** RTSS полностью отвязан от автозапуска MSI Afterburner (`EnableServer=0`), убрано принудительное скрытие иконки RTSS (`SingleTrayIconMode=0`), сохранён ярлык RTSS в меню «Пуск», очищен лишний мусор из репозитория.
-* **v1.1.0:** Исправлена распаковка инсталлятора `4.6.7 Beta 2`, добавлена проверка `DEV_2C02` (RTX 5080 guard) и проверка сети через `NetworkInterface::GetIsNetworkAvailable()`, ротация логов.
-* **v1.0.0:** Первый релиз набора `Moi`, `NextGen`, `Standalone` и тестов `Syntax.Tests.ps1`.
+<div align="center">
+
+### ⚡ Мой Telegram-канал — **[NexCore PC](https://t.me/nexcorepc)**
+Твики Windows 10/11, снижение задержки ввода, оптимизация ПК, железо и полезные утилиты
+
+[![Перейти в Telegram](https://img.shields.io/badge/Подписаться_на_канал-t.me/nexcorepc-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
+
+<br>
+
+<sub><b>Теги для поиска:</b> msi afterburner, rtss, rivatuner statistics server, osd, fps counter, frametime, 1% low, monitoring, undervolt, rtx 5080, nvidia profile inspector, powershell, windows 11 optimization, gaming tweaks, nexcorepc, мониторинг фпс, оверлей, андервольтинг</sub>
+
+</div>
 
 ---
 
-## Лицензия
-
-Проект распространяется по лицензии [MIT](LICENSE).
+<sub>Распространяется по лицензии [MIT](LICENSE). Проект не аффилирован с MSI или автором RivaTuner.</sub>
