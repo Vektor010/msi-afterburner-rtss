@@ -6,7 +6,7 @@
 
 **Автоматическая настройка оверлея, мониторинга и профилей производительности для Windows 10 / 11 (x64)**
 
-[![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/tag/v1.2.0)
+[![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-NexCore_PC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-397BFF?logo=powershell&logoColor=white&style=for-the-badge)](https://learn.microsoft.com/powershell/)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-9B5CFF?logo=windows&logoColor=white&style=for-the-badge)](https://www.microsoft.com/windows)
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Быстрый старт
 
-1. Скачайте релиз [**v1.2.0**](https://github.com/Vektor010/msi-afterburner-rtss/releases/tag/v1.2.0) (или клонируйте репозиторий).
+1. Скачайте релиз [**v1.2.1**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (или клонируйте репозиторий).
 2. Откройте **PowerShell от имени Администратора** в папке со скриптами и выполните:
 
 ```powershell
