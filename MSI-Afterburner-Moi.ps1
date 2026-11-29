@@ -214,7 +214,7 @@ $rtssBackupDir = Join-Path $RtssDir "Profiles\Backup_$backupTimestamp"
 Backup-ConfigurationFiles -SourceDir "$MsiDir\Profiles" -BackupDir $msiBackupDir
 Backup-ConfigurationFiles -SourceDir "$RtssDir\Profiles" -BackupDir $rtssBackupDir
 
-Show-InstallerProgress -Step 5 -TotalSteps 8 -Activity "Применение конфигураций MSI Afterburner (SingleTrayIconMode, Hotkeys)"
+Show-InstallerProgress -Step 5 -TotalSteps 8 -Activity "Применение конфигураций MSI Afterburner (EnableServer=0, SingleTrayIconMode=0, Hotkeys)"
 New-Item -Path "$MsiDir\Profiles" -ItemType Directory -ErrorAction SilentlyContinue | Out-Null
 
 # 1. Настройка мониторинга msiafterburner.cfg (Классический детальный стиль с ядрами CPU0-CPU7)
@@ -240,7 +240,7 @@ RememberSettings=1
 FirstRun=0
 FirstUserDefineClick=1
 FirstServerRun=0
-EnableServer=1
+EnableServer=0
 CurrentGpu=0
 Sync=1
 Link=1
@@ -315,7 +315,7 @@ UnlockVoltageControl=1
 UnlockVoltageMonitoring=1
 OEM=0
 ForceConstantVoltage=0
-SingleTrayIconMode=1
+SingleTrayIconMode=0
 Fahrenheit=0
 Time24=1
 LCDGraph=0
@@ -3376,8 +3376,9 @@ Maximized=1
 "@
 Set-Content -Path "$env:SystemDrive\Program Files (x86)\RivaTuner Statistics Server\DesktopOverlayHost.cfg" -Value $DesktopOverlayHostCfg -Force
 
-# Очистка и настройка ярлыков в меню Пуск
+# Очистка и настройка ярлыков в меню Пуск (оставляем независимые ярлыки MSI Afterburner и RTSS)
 Move-Item -Path "$env:AppData\Microsoft\Windows\Start Menu\Programs\MSI Afterburner\MSI Afterburner.lnk" -Destination "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Force -ErrorAction SilentlyContinue | Out-Null
+Move-Item -Path "$env:AppData\Microsoft\Windows\Start Menu\Programs\RivaTuner Statistics Server\RivaTuner Statistics Server.lnk" -Destination "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Force -ErrorAction SilentlyContinue | Out-Null
 Remove-Item "$env:AppData\Microsoft\Windows\Start Menu\Programs\MSI Afterburner" -Recurse -Force -ErrorAction SilentlyContinue | Out-Null
 Remove-Item "$env:AppData\Microsoft\Windows\Start Menu\Programs\RivaTuner Statistics Server" -Recurse -Force -ErrorAction SilentlyContinue | Out-Null
 
@@ -3481,13 +3482,12 @@ if ($task) {
 # Адаптивное ожидание старта процессов (таймаут 5 секунд вместо фиксированного Start-Sleep)
 $procWaitSw = [System.Diagnostics.Stopwatch]::StartNew()
 $msiProc = $null
-$rtssProc = $null
 while ($procWaitSw.ElapsedMilliseconds -lt 5000) {
     $msiProc = Get-Process -Name "MSIAfterburner" -ErrorAction SilentlyContinue | Select-Object -First 1
-    $rtssProc = Get-Process -Name "RTSS" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($msiProc -and $rtssProc) { break }
+    if ($msiProc) { break }
     Start-Sleep -Milliseconds 150
 }
+$rtssProc = Get-Process -Name "RTSS" -ErrorAction SilentlyContinue | Select-Object -First 1
 $procWaitSw.Stop()
 
 if ($msiProc) {
@@ -3497,9 +3497,9 @@ if ($msiProc) {
 }
 
 if ($rtssProc) {
-    Write-InstallerLog -Level "OK" -Action "Process" -Message "RivaTuner Statistics Server (RTSS) запущен в фоне (PID: $($rtssProc.Id))."
+    Write-InstallerLog -Level "INFO" -Action "Process" -Message "RivaTuner Statistics Server (RTSS) запущен (PID: $($rtssProc.Id))."
 } else {
-    Write-InstallerLog -Level "WARN" -Action "Process" -Message "RTSS.exe пока не инициализирован или ожидает первого 3D-вызова."
+    Write-InstallerLog -Level "OK" -Action "Process" -Message "RTSS отвязан от MSI Afterburner и не запускается автоматически в фоне."
 }
 
 # --- 8. ФИНАЛЬНАЯ ВЕРИФИКАЦИЯ И ИТОГОВЫЙ ОТЧЁТ ---
@@ -3536,8 +3536,8 @@ Write-Host "==========================================================" -Foregro
 Write-Host ("  Статус MSI Afterburner : " + $(if ($isMsiInstalled) { "Уже установлен / Настроен" } else { "Установлен с нуля" })) -ForegroundColor White
 Write-Host ("  Процесс Afterburner    : " + $(if ($msiProc) { "Работает (PID: $($msiProc.Id))" } else { "Не запущен" })) -ForegroundColor White
 Write-Host ("  Статус RTSS            : " + $(if ($isRtssInstalled) { "Уже установлен / Настроен" } else { "Установлен с нуля" })) -ForegroundColor White
-Write-Host ("  Процесс RTSS           : " + $(if ($rtssProc) { "Работает в фоне (PID: $($rtssProc.Id))" } else { "Ожидает старта" })) -ForegroundColor White
-Write-Host ("  Иконка RTSS в трее     : " + $(if ($chkSingleTray -eq "1") { "СКРЫТА (SingleTrayIconMode = 1)" } else { "Видима" })) -ForegroundColor Cyan
+Write-Host ("  Процесс RTSS           : " + $(if ($rtssProc) { "Работает (PID: $($rtssProc.Id))" } else { "Не запущен (отвязан от Afterburner)" })) -ForegroundColor White
+Write-Host ("  Иконка RTSS в трее     : " + $(if ($chkSingleTray -eq "1") { "СКРЫТА (SingleTrayIconMode = 1)" } else { "Видима при запуске RTSS (SingleTrayIconMode = 0)" })) -ForegroundColor Cyan
 Write-Host ("  Оверлей по умолчанию   : " + $(if ($chkEnableOSD -eq "0") { "СКРЫТ (EnableOSD = 0)" } else { "Видим" })) -ForegroundColor Cyan
 Write-Host ("  Горячая клавиша OSD    : Alt + 1 (Синхронизировано: AB + RTSS)") -ForegroundColor Cyan
 Write-Host ("  Файл лога сессии       : $script:LogFile") -ForegroundColor DarkGray

@@ -49,8 +49,8 @@ Write-Host "`nTest Group 3: Live Configuration Contracts" -ForegroundColor Yello
 $cfgPath = "C:\Program Files (x86)\MSI Afterburner\Profiles\MSIAfterburner.cfg"
 if (Test-Path $cfgPath) {
     $content = Get-Content $cfgPath -Raw
-    Assert-Test -Name "MSIAfterburner.cfg contains SingleTrayIconMode=1" -Condition ($content -match "SingleTrayIconMode\s*=\s*1")
-    Assert-Test -Name "MSIAfterburner.cfg contains EnableServer=1" -Condition ($content -match "EnableServer\s*=\s*1")
+    Assert-Test -Name "MSIAfterburner.cfg contains SingleTrayIconMode=0" -Condition ($content -match "SingleTrayIconMode\s*=\s*0")
+    Assert-Test -Name "MSIAfterburner.cfg contains EnableServer=0" -Condition ($content -match "EnableServer\s*=\s*0")
     Assert-Test -Name "MSIAfterburner.cfg contains OSDToggleHotkey=00040031h" -Condition ($content -match "OSDToggleHotkey\s*=\s*00040031h")
 } else {
     Write-Host "  [SKIP] MSI Afterburner is not installed in standard directory; live contract test skipped." -ForegroundColor DarkGray

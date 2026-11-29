@@ -36,7 +36,7 @@ while ($true) {
     Write-Host "      -> Идеально для стресс-тестов, поиска троттлинга и замера стабильности.`n" -ForegroundColor Gray
 
     Write-Host "  [3] Standalone — Чистая базовая установка (MSI-Afterburner-Standalone.ps1)" -ForegroundColor White
-    Write-Host "      -> Установка MSI Afterburner + RTSS с тихим треем и хоткеем Alt+1." -ForegroundColor Gray
+    Write-Host "      -> Установка MSI Afterburner + RTSS (раздельный запуск, без автозапуска RTSS)." -ForegroundColor Gray
     Write-Host "      -> БЕЗ изменения частот GPU, кривых напряжения и профилей драйвера.`n" -ForegroundColor Gray
 
     Write-Host "  [T] Запустить автоматические тесты качества (Syntax.Tests.ps1)" -ForegroundColor Cyan

@@ -72,7 +72,7 @@ if ($isMsiInstalled -and $isRtssInstalled) {
         exit
     }
 
-    Get-Process -Name "MSIAfterburner", "RTSS" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Get-Process -Name "MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     $ifeo = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options"
     $redistList = @("dxwebsetup.exe", "VCRedistWebSetup.exe", "vc_redist.x86.exe", "vc_redist.x64.exe")
     foreach ($exe in $redistList) {
@@ -96,7 +96,7 @@ if ($isMsiInstalled -and $isRtssInstalled) {
 }
 
 # Остановка активных процессов и создание резервной копии перед перезаписью конфигов
-Get-Process -Name "MSIAfterburner", "RTSS" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name "MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 $backupTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
 foreach ($srcPair in @(
     @{ Src = "$MsiDir\Profiles"; Dst = "$MsiDir\Profiles\Backup_$backupTimestamp" },
@@ -136,6 +136,7 @@ RememberSettings=1
 FirstRun=0
 FirstUserDefineClick=1
 FirstServerRun=0
+EnableServer=0
 CurrentGpu=0
 Sync=1
 Link=1
