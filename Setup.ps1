@@ -12,11 +12,15 @@ if (-not $isAdmin) {
     Exit
 }
 
-$Host.UI.RawUI.WindowTitle = "MSI Afterburner & RTSS Suite Launcher"
+if (-not [Console]::IsOutputRedirected -and [Environment]::UserInteractive) {
+    try { $Host.UI.RawUI.WindowTitle = "MSI Afterburner & RTSS Suite Launcher" } catch { Write-Verbose $_.Exception.Message }
+}
 $root = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
 
 function Show-Header {
-    Clear-Host
+    if (-not [Console]::IsOutputRedirected -and [Environment]::UserInteractive) {
+        try { Clear-Host } catch { Write-Verbose $_.Exception.Message }
+    }
     Write-Host "========================================================================" -ForegroundColor Cyan
     Write-Host "             MSI AFTERBURNER & RTSS AUTOMATED SETUP SUITE               " -ForegroundColor Cyan
     Write-Host "========================================================================" -ForegroundColor Cyan

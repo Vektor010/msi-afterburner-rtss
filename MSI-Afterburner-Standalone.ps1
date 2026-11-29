@@ -1,45 +1,41 @@
-﻿﻿# ==============================================================================
-# MSI Afterburner & RTSS Standalone Installer (Stock Clocks, Clean OSD)
+﻿#Requires -Version 5.1
 # ==============================================================================
+# MSI Afterburner & RTSS Standalone Installer (Stock Clocks, Clean OSD) (NexCore Standard)
+# ==============================================================================
+[CmdletBinding()]
+param(
+    [switch]$DebugMode
+)
 
 # --- 1. ОКРУЖЕНИЕ, ИНЖЕНЕРНЫЙ ЛОГ И ОЧИСТКА TEMP ---
 $script:InstallTimer = [System.Diagnostics.Stopwatch]::StartNew()
+$script:EnableDebug = $DebugMode -or ($env:NEXCORE_DEBUG -eq "1")
 $script:ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
-$script:SessionTempDir = Join-Path $env:TEMP ("MSISuite_" + $PID)
+$script:SessionTempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("NexCore_MSISuite_{0}_{1}" -f $PID, ([Guid]::NewGuid().ToString("N").Substring(0, 8)))
 
 function Clear-SuiteTempArtifacts {
-    $tempTargets = @(
-        $script:SessionTempDir,
-        "$env:TEMP\msiafterburner467.zip",
-        "$env:TEMP\msiafterburner467",
-        "$env:TEMP\msiafterburner.exe",
-        "$env:TEMP\nvidiaProfileInspector.zip",
-        "$env:TEMP\npi"
-    )
-    foreach ($item in $tempTargets) {
-        if ($item -and (Test-Path $item)) {
-            Remove-Item -Path $item -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
-    Get-ChildItem -Path $env:TEMP -Filter "MSISuite_*" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-
-    $legacyLogs = Join-Path $script:ScriptDir "Logs"
-    if (Test-Path $legacyLogs) {
-        Get-ChildItem -Path $legacyLogs -Filter "MsiInstaller*.log" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-        if (@(Get-ChildItem -Path $legacyLogs -Force -ErrorAction SilentlyContinue).Count -eq 0) {
-            Remove-Item -Path $legacyLogs -Force -ErrorAction SilentlyContinue
+    if ([string]::IsNullOrWhiteSpace($script:SessionTempDir)) { return }
+    $tempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath())
+    $candidate = [System.IO.Path]::GetFullPath($script:SessionTempDir)
+    if (-not $candidate.StartsWith($tempRoot, [System.StringComparison]::OrdinalIgnoreCase)) { return }
+    if ((Split-Path -Leaf $candidate) -notlike "NexCore_MSISuite_*") { return }
+    if (Test-Path -LiteralPath $candidate) {
+        try {
+            Remove-Item -LiteralPath $candidate -Recurse -Force -ErrorAction Stop
+        } catch {
+            Write-InstallerLog -Level "WARN" -Action "Temp" -Message "Не удалось удалить временный каталог '$candidate': $($_.Exception.Message)"
         }
     }
 }
 
 function Write-InstallerLog {
     param(
-        [Parameter(Mandatory=$true)][ValidateSet("INFO","OK","WARN","ERROR","DEBUG","STEP")][string]$Level,
+        [Parameter(Mandatory=$true)][ValidateSet("INFO","SUCCESS","OK","WARN","ERROR","DEBUG","STEP")][string]$Level,
         [Parameter(Mandatory=$true)][string]$Action,
         [Parameter(Mandatory=$true)][string]$Message,
         [System.Diagnostics.Stopwatch]$Timer = $null
     )
-    $null = $Action
+    if ($Level -eq "DEBUG" -and -not $script:EnableDebug) { return }
     $dur = if ($Timer) { " ({0:N2} с)" -f ($Timer.ElapsedMilliseconds / 1000) } else { "" }
 
     if ($Level -eq "STEP") {
@@ -48,19 +44,21 @@ function Write-InstallerLog {
     }
 
     $prefix = switch ($Level) {
-        "OK"    { "   ✓" }
-        "WARN"  { "   !" }
-        "ERROR" { "   ✖" }
-        "DEBUG" { "   ·" }
-        default { "   •" }
+        "SUCCESS" { "   ✓" }
+        "OK"      { "   ✓" }
+        "WARN"    { "   !" }
+        "ERROR"   { "   ✖" }
+        "DEBUG"   { "   ·" }
+        default   { "   •" }
     }
     $color = switch ($Level) {
-        "OK"    { "Green" }
-        "INFO"  { "Gray" }
-        "WARN"  { "Yellow" }
-        "ERROR" { "Red" }
-        "DEBUG" { "DarkGray" }
-        default { "Gray" }
+        "SUCCESS" { "Green" }
+        "OK"      { "Green" }
+        "INFO"    { "Gray" }
+        "WARN"    { "Yellow" }
+        "ERROR"   { "Red" }
+        "DEBUG"   { "DarkGray" }
+        default   { "Gray" }
     }
     Write-Host "$prefix $Message$dur" -ForegroundColor $color
 }
@@ -117,14 +115,22 @@ function Stop-ComponentGraceful {
 }
 
 # --- 2. ИНИЦИАЛИЗАЦИЯ И ПРОВЕРКА ПРАВ ---
-$Host.UI.RawUI.WindowTitle = "MSI Afterburner + RTSS Standalone [Administrator]"
-$Host.UI.RawUI.BackgroundColor = "Black"
-$Host.PrivateData.ProgressBackgroundColor = "Black"
-$Host.PrivateData.ProgressForegroundColor = "White"
-Clear-Host
+if (-not [Console]::IsOutputRedirected -and [Environment]::UserInteractive) {
+    try {
+        $Host.UI.RawUI.WindowTitle = "MSI Afterburner + RTSS Standalone [Administrator]"
+        $Host.UI.RawUI.BackgroundColor = "Black"
+        $Host.PrivateData.ProgressBackgroundColor = "Black"
+        $Host.PrivateData.ProgressForegroundColor = "White"
+        Clear-Host
+    } catch {
+        Write-InstallerLog -Level "DEBUG" -Action "UI" -Message "Консоль без RawUI: $($_.Exception.Message)"
+    }
+}
 
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+try {
 
 Write-Host "====================================================================" -ForegroundColor DarkCyan
 Write-Host "   MSI Afterburner & RTSS Suite  •  Пресет «Standalone» (Базовый)   " -ForegroundColor Cyan
@@ -3377,4 +3383,11 @@ Write-Host "   Частоты и драйвер: Стоковые (без раз
 Write-Host "   Мусор и TEMP     : Всё очищено (%TEMP% чист, папки Logs нет)" -ForegroundColor Gray
 Write-Host ("   Время настройки  : $totalSec сек") -ForegroundColor Green
 Write-Host "====================================================================`n" -ForegroundColor Green
+exit 0
+} catch {
+    Write-InstallerLog -Level "ERROR" -Action "Fatal" -Message "Сбой выполнения: $($_.Exception.Message)"
+    exit 1
+} finally {
+    Clear-SuiteTempArtifacts
+}
 
