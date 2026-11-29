@@ -223,7 +223,6 @@ if ($isMsiInstalled -and $isRtssInstalled) {
 # Остановка активных процессов перед записью конфигураций
 Show-InstallerProgress -Step 4 -TotalSteps 7 -Activity "Остановка процессов перед записью конфигураций"
 Stop-ComponentGraceful -ProcessNames @("MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64")
-Get-ChildItem -Path "$MsiDir\Profiles", "$RtssDir\Profiles" -Directory -Filter "Backup_*" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
 Show-InstallerProgress -Step 5 -TotalSteps 7 -Activity "Запись чистых настроек MSI Afterburner и RTSS (без разгона)"
 New-Item -Path "$env:SystemDrive\Program Files (x86)\MSI Afterburner" -Name "Profiles" -ItemType Directory -ErrorAction SilentlyContinue | Out-Null
