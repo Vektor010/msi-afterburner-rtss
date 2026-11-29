@@ -35,8 +35,8 @@ This suite configures everything with **one run of `Setup.ps1`**:
 
 * **Decoupled RTSS (`EnableServer=0`, `SingleTrayIconMode=0`)**: MSI Afterburner starts with Windows on its own and **does not force RTSS** (`RTSS.exe`, `EncoderServer64`, `RTSSHooksLoader64`) into the background. Launch RTSS from the Start Menu whenever you want an FPS cap or OSD, and its tray icon shows up normally.
 * **Clean Screen by Default (`EnableOSD=0`)**: No overlay clutter at boot or match start — toggle it on/off in-game with <kbd>Alt</kbd> + <kbd>1</kbd>.
-* **Bloat-Free Silent Install**: Blocks redundant DirectX / VCRedist web downloads via IFEO during install and cleans up `%TEMP%` automatically.
-* **Automatic Backups**: Existing `.cfg` files are backed up to `Profiles\Backup_YYYYMMDD_HHMMSS` before writing changes.
+* **Bloat-Free Silent Install**: Blocks redundant DirectX / VCRedist web downloads via IFEO during install and cleans up `%TEMP%` automatically without leaving `Logs\` or backup folders.
+* **Ready-to-Use Profiles 1 & 2**: Profile 1 is applied automatically at MSI Afterburner startup while Profile 2 stays ready via hotkey.
 * **Idempotent Execution**: If Afterburner and RTSS are already installed, scripts apply configs in seconds without re-downloading anything.
 
 ```mermaid

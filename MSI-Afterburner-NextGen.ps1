@@ -117,19 +117,6 @@ function Stop-ComponentGraceful {
     }
 }
 
-function Backup-ConfigurationFiles {
-    param([string]$SourceDir, [string]$BackupDir)
-    if (Test-Path $SourceDir) {
-        Get-ChildItem -Path $SourceDir -Directory -Filter "Backup_*" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-        New-Item -Path $BackupDir -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null
-        $cfgFiles = @(Get-ChildItem -Path $SourceDir -Filter "*.cfg" -ErrorAction SilentlyContinue)
-        foreach ($f in $cfgFiles) {
-            Copy-Item -Path $f.FullName -Destination $BackupDir -Force -ErrorAction SilentlyContinue
-        }
-        Write-InstallerLog -Level "OK" -Action "Backup" -Message "Сохранена резервная копия ($($cfgFiles.Count) файл.) в: $BackupDir"
-    }
-}
-
 # --- 2. ИНИЦИАЛИЗАЦИЯ И ПРОВЕРКА ПРАВ ---
 $Host.UI.RawUI.WindowTitle = "MSI Afterburner + RTSS NextGen [Administrator]"
 $Host.UI.RawUI.BackgroundColor = "Black"
@@ -235,14 +222,10 @@ if ($isMsiInstalled -and $isRtssInstalled) {
     Write-InstallerLog -Level "OK" -Action "Install" -Message "Программы установлены, временные архивы удалены."
 }
 
-# --- 4. РЕЗЕРВНЫЕ КОПИИ ПЕРЕД НАСТРОЙКОЙ ---
-Show-InstallerProgress -Step 4 -TotalSteps 8 -Activity "Остановка процессов и создание резервной копии настроек"
+# --- 4. ОСТАНОВКА ПРОЦЕССОВ ПЕРЕД НАСТРОЙКОЙ ---
+Show-InstallerProgress -Step 4 -TotalSteps 8 -Activity "Остановка процессов перед записью конфигураций"
 Stop-ComponentGraceful -ProcessNames @("MSIAfterburner", "RTSS", "EncoderServer64", "RTSSHooksLoader64")
-$backupTimestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-$msiBackupDir = Join-Path $MsiDir "Profiles\Backup_$backupTimestamp"
-$rtssBackupDir = Join-Path $RtssDir "Profiles\Backup_$backupTimestamp"
-Backup-ConfigurationFiles -SourceDir "$MsiDir\Profiles" -BackupDir $msiBackupDir
-Backup-ConfigurationFiles -SourceDir "$RtssDir\Profiles" -BackupDir $rtssBackupDir
+Get-ChildItem -Path "$MsiDir\Profiles", "$RtssDir\Profiles" -Directory -Filter "Backup_*" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
 Show-InstallerProgress -Step 5 -TotalSteps 8 -Activity "Настройка MSI Afterburner (датчики, хоткей Alt+1, отвязка RTSS)"
 New-Item -Path "$MsiDir\Profiles" -ItemType Directory -ErrorAction SilentlyContinue | Out-Null

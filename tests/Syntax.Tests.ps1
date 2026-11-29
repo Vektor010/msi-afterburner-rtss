@@ -71,7 +71,9 @@ foreach ($name in @("MSI-Afterburner-Moi.ps1", "MSI-Afterburner-NextGen.ps1", "M
     $raw = [System.IO.File]::ReadAllText((Join-Path $root $name))
     $createsLogs = ($raw -match 'New-Item[^\r\n]*LogDir')
     $hasCleanup = ($raw -match 'Clear-SuiteTempArtifacts')
+    $hasBackupFn = ($raw -match 'Backup-ConfigurationFiles')
     Assert-Test -Name "No Logs folder creation: $name" -Condition (-not $createsLogs) -Details "Still creates Logs directory"
+    Assert-Test -Name "No Backup-ConfigurationFiles logic: $name" -Condition (-not $hasBackupFn) -Details "Still contains Backup-ConfigurationFiles"
     Assert-Test -Name "Temp cleanup helper present: $name" -Condition $hasCleanup -Details "Missing Clear-SuiteTempArtifacts"
 }
 
