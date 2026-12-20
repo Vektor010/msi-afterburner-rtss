@@ -4,7 +4,7 @@
 
 # MSI Afterburner & RTSS Suite
 
-**Automated MSI Afterburner, RivaTuner Statistics Server (RTSS), RTX 5080 Undervolting & Low-Latency NVIDIA Profile (`NV-Global-Gaming.nip`) Toolkit for Maximum FPS & `1% Low` Stability on Windows 10 / 11 (x64)**
+**Automated Gaming Overlay, Per-Core Telemetry & Clean Setup Toolkit for Windows 10 / 11 (x64)**
 
 [![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-NexCore_PC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
@@ -16,7 +16,7 @@
 
 [🇷🇺 Русский](README.md) &nbsp;•&nbsp; **🇬🇧 English**
 <br><br>
-[Quick Start](#-quick-start) &nbsp;•&nbsp; [CS2 FPS Benchmark](#-cs2-benchmark-11222-fps--4250-p1) &nbsp;•&nbsp; [Presets Comparison](#-presets-comparison) &nbsp;•&nbsp; [Hotkeys](#-hotkeys) &nbsp;•&nbsp; [FAQ](#-faq) &nbsp;•&nbsp; [Telegram Channel](https://t.me/nexcorepc)
+[Quick Start](#-quick-start) &nbsp;•&nbsp; [Presets Comparison](#-presets-comparison) &nbsp;•&nbsp; [Hotkeys](#-hotkeys) &nbsp;•&nbsp; [FAQ](#-faq) &nbsp;•&nbsp; [Telegram Channel](https://t.me/nexcorepc)
 
 </div>
 
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Quick Start
 
-1. Download [**v1.2.2**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (or clone the repository).
+1. Download [**v1.2.1**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (or clone the repository).
 2. Open **PowerShell as Administrator** inside the folder and run:
 
 ```powershell
@@ -66,29 +66,6 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 > [!IMPORTANT]
 > **GPU Safety Guard:** Voltage/frequency curves (`VFCurve`) and memory offsets in `NextGen` and `Moi` are applied **only** when an **RTX 5080 (`DEV_2C02`)** is detected. All other NVIDIA, AMD, and Intel GPUs remain strictly at stock clocks and voltages.
-
----
-
-<details>
-<summary>🏆 <b>CS2 Benchmark (1920×1440: 1122.2 FPS / 425.0 P1) — Test Bench, Win11 26H2 & BIOS</b></summary>
-
-<br/>
-
-![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
-
-| Stage | Avg FPS | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
-| :--- | :---: | :---: | :---: |
-| Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
-| Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
-| **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
-
-- **Bench:** Windows 11 Pro 26H2 (Build 26300) · Ryzen 7 9850X3D · RTX 5080 (PCIe 5.0 x16, `NV-Global-Gaming.nip`) · 64 GB DDR5 6000 MHz EXPO.
-- **Stack:** [`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer) + [`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec).
-- **BIOS / RAM / PBO:** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, PBO CO (`-12/-4/-14/-7/-13/-13/-18/-16`), `CL28-36-36-40-76 1T`, `FCLK=2000`, `GDM Off`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
-
-![BIOS, RAM & PBO Timings (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
-
-</details>
 
 ---
 
@@ -136,7 +113,7 @@ msi-afterburner-rtss/
 ├── README_EN.md                     # Documentation (English)
 ├── LICENSE                          # MIT License
 ├── assets/                          # Crisp banners and overlay comparison preview
-├── tools/                           # Portable nvidiaProfileInspector + NV-Global-Gaming.nip
+├── tools/                           # Portable nvidiaProfileInspector + NV-Esports-Ultimate.nip
 └── tests/
     └── Syntax.Tests.ps1             # AST syntax, UTF-8 BOM, and config verification
 ```
@@ -146,87 +123,31 @@ msi-afterburner-rtss/
 ## FAQ
 
 <details>
-<summary>🏆 <b>CS2 Benchmark (1920×1440: 1122.2 FPS / 425.0 P1) — Test Bench, Win11 26H2 & BIOS</b></summary>
-
-<br/>
-
-![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
-
-| Stage | Avg FPS | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
-| :--- | :---: | :---: | :---: |
-| Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
-| Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
-| **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
-
-- **Bench:** Windows 11 Pro 26H2 (Build 26300) · Ryzen 7 9850X3D · RTX 5080 (PCIe 5.0 x16, `NV-Global-Gaming.nip`) · 64 GB DDR5 6000 MHz EXPO.
-- **Stack:** [`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer) + [`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec).
-- **BIOS / RAM / PBO:** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, PBO CO (`-12/-4/-14/-7/-13/-13/-18/-16`), `CL28-36-36-40-76 1T`, `FCLK=2000`, `GDM Off`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
-
-![BIOS, RAM & PBO Timings (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
-
+<summary><b>1. Why isn't RTSS running in Task Manager after Windows boot?</b></summary>
+<br>
+Starting with <b>v1.2.0</b> (<code>EnableServer=0</code>), RTSS is decoupled from Afterburner so it doesn't sit silently in the background. Launch <b>RivaTuner Statistics Server</b> from the Start Menu whenever you want an FPS cap or OSD — its tray icon will appear as expected.
 </details>
 
 <details>
-<summary>🏆 <b>CS2 Benchmark (1920×1440: 1122.2 FPS / 425.0 P1) — Test Bench, Win11 26H2 & BIOS</b></summary>
-
-<br/>
-
-![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
-
-| Stage | Avg FPS | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
-| :--- | :---: | :---: | :---: |
-| Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
-| Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
-| **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
-
-- **Bench:** Windows 11 Pro 26H2 (Build 26300) · Ryzen 7 9850X3D · RTX 5080 (PCIe 5.0 x16, `NV-Global-Gaming.nip`) · 64 GB DDR5 6000 MHz EXPO.
-- **Stack:** [`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer) + [`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec).
-- **BIOS / RAM / PBO:** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, PBO CO (`-12/-4/-14/-7/-13/-13/-18/-16`), `CL28-36-36-40-76 1T`, `FCLK=2000`, `GDM Off`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
-
-![BIOS, RAM & PBO Timings (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
-
+<summary><b>2. What FPS limit should I set for 144Hz / 240Hz / 360Hz G-Sync/FreeSync monitors?</b></summary>
+<br>
+Open <b>RivaTuner Statistics Server</b> from the Start Menu and set <b>Framerate limit</b> 3–4 FPS below your refresh rate (e.g., <code>141</code> for 144Hz, <code>237</code> for 240Hz) for smooth frame pacing without V-Sync input lag.
 </details>
 
 <details>
-<summary>🏆 <b>CS2 Benchmark (1920×1440: 1122.2 FPS / 425.0 P1) — Test Bench, Win11 26H2 & BIOS</b></summary>
-
-<br/>
-
-![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
-
-| Stage | Avg FPS | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
-| :--- | :---: | :---: | :---: |
-| Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
-| Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
-| **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
-
-- **Bench:** Windows 11 Pro 26H2 (Build 26300) · Ryzen 7 9850X3D · RTX 5080 (PCIe 5.0 x16, `NV-Global-Gaming.nip`) · 64 GB DDR5 6000 MHz EXPO.
-- **Stack:** [`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer) + [`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec).
-- **BIOS / RAM / PBO:** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, PBO CO (`-12/-4/-14/-7/-13/-13/-18/-16`), `CL28-36-36-40-76 1T`, `FCLK=2000`, `GDM Off`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
-
-![BIOS, RAM & PBO Timings (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
-
+<summary><b>3. Is it safe for CS2, Valorant, FACEIT, EAC, and BattlEye?</b></summary>
+<br>
+Yes. Anti-cheat sensitive titles receive explicit <code>EnableHooking=0</code> exception profiles inside RTSS <code>Profiles\</code> (CS2, Valorant, Rust, Apex, BF2042, EFT, R6, etc.).
 </details>
 
 <details>
-<summary>🏆 <b>CS2 Benchmark (1920×1440: 1122.2 FPS / 425.0 P1) — Test Bench, Win11 26H2 & BIOS</b></summary>
+<summary><b>4. How do I validate the scripts after editing?</b></summary>
+<br>
+Run the automated verification script:
 
-<br/>
-
-![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
-
-| Stage | Avg FPS | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
-| :--- | :---: | :---: | :---: |
-| Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
-| Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
-| **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
-
-- **Bench:** Windows 11 Pro 26H2 (Build 26300) · Ryzen 7 9850X3D · RTX 5080 (PCIe 5.0 x16, `NV-Global-Gaming.nip`) · 64 GB DDR5 6000 MHz EXPO.
-- **Stack:** [`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer) + [`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec).
-- **BIOS / RAM / PBO:** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, PBO CO (`-12/-4/-14/-7/-13/-13/-18/-16`), `CL28-36-36-40-76 1T`, `FCLK=2000`, `GDM Off`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
-
-![BIOS, RAM & PBO Timings (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
-
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Syntax.Tests.ps1
+```
 </details>
 
 ---
