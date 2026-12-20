@@ -92,6 +92,9 @@ Tested on **RTX 5080 + Ryzen 7 9850X3D** at **`1920x1440`** (`fpsheaven` / `BY A
 > 1. **Windows 11 26H2 Tweaks ([`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer)):** MSI Mode interrupts for GPU/PCIe/NVMe, `MMCSS Games` priorities, `NetworkThrottlingIndex` & USB/NVMe/PCIe power-saving off, telemetry cleanup, firewall preserved for CS2 servers.
 > 2. **NVIDIA Driver (`NV-Global-Gaming.nip`) + RTX 5080 Undervolt:** Texture filtering High Performance, Application-controlled AF, VSync/G-SYNC Force Off, RTSS hook disabled for CS2 (`EnableHooking=0`).
 > 3. **CS2 Config ([`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec)):** Exclusive Fullscreen, Reflex Off (`r_low_latency 0`), `engine_low_latency_sleep_after_client_tick false`, ragdolls & extra particles off.
+> 4. **BIOS, RAM & PBO (`ZenTimings + Ryzen SDT`):** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, per-core PBO CO (`-12/-4/-14/-7/-13/-13/-18/-16`), 64 GB DDR5 `6000 MT/s` 1:1 (`MCLK=UCLK=3000`, `FCLK=2000`), `CL28-36-36-40-76` `1T`, `GDM Off`, `PwrDwn Off`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
+
+![BIOS, RAM & PBO Timings (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
 
 ---
 

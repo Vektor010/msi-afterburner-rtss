@@ -96,6 +96,9 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 > 1. **Твики Windows 11 26H2 ([`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer)):** перевод GPU/PCIe/NVMe на прерывания MSI Mode, приоритеты `MMCSS Games`, отключение троттлинга сети (`NetworkThrottlingIndex`) и энергосбережения USB/NVMe/PCIe, очистка фоновых служб и телеметрии, удаление `hiberfil.sys`, рабочий брандмауэр без блокировки серверов CS2.
 > 2. **Драйвер NVIDIA (`NV-Global-Gaming.nip`, 63 параметра) + андервольтинг RTX 5080:** фильтрация текстур на высокую производительность, анизотропная фильтрация отдана самой игре (без принудительных 16x и без пикселей на полу), VSync и G-SYNC принудительно выключены, в RTSS добавлены исключения (`EnableHooking=0` для CS2).
 > 3. **Настройки CS2 ([`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec)):** чистый Полный экран (`+77.7 FPS`), NVIDIA Reflex Выкл (`r_low_latency 0`), `engine_low_latency_sleep_after_client_tick false`, отключение физики трупов и лишних частиц.
+> 4. **BIOS, ОЗУ и PBO (`ZenTimings + Ryzen SDT`):** MSI MPG X870E EDGE TI WIFI (`1.A93`), FMax `5650 MHz`, PBO Curve Optimizer (`-12/-4/-14/-7/-13/-13/-18/-16`), 64 GB DDR5 `6000 MT/s` 1:1 (`MCLK=UCLK=3000`, `FCLK=2000`), `CL28-36-36-40-76` `1T`, `GDM Disabled`, `Power Down Disabled`, `tRFC 360`, `tREFI 65535`, `Nitro 1/2/1`.
+
+![BIOS, ОЗУ и PBO тайминги (ZenTimings + Ryzen SDT)](assets/bios_ram_pbo_timings.png)
 
 ---
 
