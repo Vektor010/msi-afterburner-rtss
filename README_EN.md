@@ -75,9 +75,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 Tested on **RTX 5080 + Ryzen 7 9850X3D** at **`1920x1440`** (`fpsheaven` / `BY ANGEL`, 120s, 134,285 frames) with the updated `NV-Esports-Ultimate.nip` profile:
 
-<div align="center">
-  <img src="assets/cs2_console_1122fps.png" alt="CS2 Benchmark 1122.2 FPS Avg / 425.0 P1" width="680"/>
-</div>
+![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_console_1122fps.png)
 
 <br/>
 
