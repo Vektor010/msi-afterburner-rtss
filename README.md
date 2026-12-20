@@ -75,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 Тест на **RTX 5080 + Ryzen 7 9850X3D** в разрешении **`1920x1440`** (карта `fpsheaven` / `BY ANGEL`, 120 секунд, 134 285 кадров) после применения обновлённого профиля драйвера NVIDIA (`NV-Esports-Ultimate.nip`):
 
-![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_console_1122fps.png)
+![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
 
 <br/>
 
