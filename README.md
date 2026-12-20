@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 ## 🏆 Результат в CS2: `1122.2 FPS` / `425.0 P1`
 
-Тест на **RTX 5080 + Ryzen 7 9850X3D** в разрешении **`1920x1440`** (карта `fpsheaven` / `BY ANGEL`, 120 секунд, 134 285 кадров) после применения обновлённого профиля драйвера NVIDIA (`NV-Esports-Ultimate.nip`):
+Тест на **RTX 5080 + Ryzen 7 9850X3D** в разрешении **`1920x1440`** (карта `fpsheaven` / `BY ANGEL`, 120 секунд, 134 285 кадров) после применения обновлённого профиля драйвера NVIDIA (`NV-Global-Gaming.nip`):
 
 ![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
 
@@ -86,7 +86,16 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 | **Финал: новый профиль NVIDIA + выбор фильтрации от игры** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 мс`** |
 
 > [!NOTE]
-> В профиле `NV-Esports-Ultimate.nip` (63 параметра) выставлено `Texture filtering - Quality = High performance (20)`, `Anisotropic filtering mode = Application-controlled (0)` (без пикселей под углом), `Vertical Sync = Force off`, `G-SYNC = Off`, а в RTSS прописан полный список исключений античитов и игр (`CS2.exe.cfg`, `AyuGram`, `Discord`, `Deadlock`, `cod` и др.).
+> **Конфигурация тестового стенда (для памяти):**
+> - **ОС:** Windows 11 Pro 26H2 (Build 26300)
+> - **Процессор:** AMD Ryzen 7 9850X3D (8C/16T)
+> - **Видеокарта:** NVIDIA GeForce RTX 5080 (PCIe 5.0 x16, драйвер 621.47, профиль `NV-Global-Gaming.nip`)
+> - **ОЗУ:** 64 GB DDR5 (2×32 GB, 6000 MHz EXPO)
+>
+> **Как получен результат (связка из 3 шагов):**
+> 1. **Твики Windows 11 26H2 ([`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer)):** перевод GPU/PCIe/NVMe на прерывания MSI Mode, приоритеты `MMCSS Games`, отключение троттлинга сети (`NetworkThrottlingIndex`) и энергосбережения USB/NVMe/PCIe, очистка фоновых служб и телеметрии, удаление `hiberfil.sys`, рабочий брандмауэр без блокировки серверов CS2.
+> 2. **Драйвер NVIDIA (`NV-Global-Gaming.nip`, 63 параметра) + андервольтинг RTX 5080:** фильтрация текстур на высокую производительность, анизотропная фильтрация отдана самой игре (без принудительных 16x и без пикселей на полу), VSync и G-SYNC принудительно выключены, в RTSS добавлены исключения (`EnableHooking=0` для CS2).
+> 3. **Настройки CS2 ([`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec)):** чистый Полный экран (`+77.7 FPS`), NVIDIA Reflex Выкл (`r_low_latency 0`), `engine_low_latency_sleep_after_client_tick false`, отключение физики трупов и лишних частиц.
 
 ---
 
@@ -134,7 +143,7 @@ msi-afterburner-rtss/
 ├── README_EN.md                     # Documentation (English)
 ├── LICENSE                          # Лицензия MIT
 ├── assets/                          # Баннер и схема оверлеев
-├── tools/                           # Портативный nvidiaProfileInspector + NV-Esports-Ultimate.nip
+├── tools/                           # Портативный nvidiaProfileInspector + NV-Global-Gaming.nip
 └── tests/
     └── Syntax.Tests.ps1             # Проверка синтаксиса AST, UTF-8 BOM и ключей конфига
 ```

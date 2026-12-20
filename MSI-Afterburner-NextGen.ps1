@@ -2434,7 +2434,7 @@ if ($hasNvidiaGpu) {
     Write-InstallerLog -Level "INFO" -Action "NVIDIA" -Message "Обнаружена видеокарта NVIDIA — применяем низколатентный профиль драйвера..."
     $npiDir = Join-Path $script:SessionTempDir "npi"
     $npiExe = if (Test-Path "$script:ScriptDir\tools\nvidiaProfileInspector.exe") { "$script:ScriptDir\tools\nvidiaProfileInspector.exe" } elseif (Test-Path "$script:ScriptDir\nvidiaProfileInspector.exe") { "$script:ScriptDir\nvidiaProfileInspector.exe" } else { "$npiDir\nvidiaProfileInspector.exe" }
-    $localNip = if (Test-Path "$script:ScriptDir\tools\NV-Esports-Ultimate.nip") { "$script:ScriptDir\tools\NV-Esports-Ultimate.nip" } elseif (Test-Path "$script:ScriptDir\NV-Esports-Ultimate.nip") { "$script:ScriptDir\NV-Esports-Ultimate.nip" } else { "$npiDir\NV-Esports-Ultimate.nip" }
+    $localNip = if (Test-Path "$script:ScriptDir\tools\NV-Global-Gaming.nip") { "$script:ScriptDir\tools\NV-Global-Gaming.nip" } elseif (Test-Path "$script:ScriptDir\NV-Global-Gaming.nip") { "$script:ScriptDir\NV-Global-Gaming.nip" } else { "$npiDir\NV-Global-Gaming.nip" }
     try {
         if (-not (Test-Path $npiExe)) {
             New-Item -Path $npiDir -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null
@@ -2847,7 +2847,7 @@ if ($hasNvidiaGpu) {
   </Profile>
 </ArrayOfProfile>
 '@
-                $localNip = "$npiDir\NV-Esports-Ultimate.nip"
+                $localNip = "$npiDir\NV-Global-Gaming.nip"
                 [System.IO.File]::WriteAllText($localNip, $nipXml, [System.Text.Encoding]::Unicode)
             }
             $npiProc = Start-Process -FilePath $npiExe -ArgumentList @("`"$localNip`"", "-silent") -WindowStyle Hidden -PassThru
@@ -2857,7 +2857,7 @@ if ($hasNvidiaGpu) {
             } elseif ($npiProc -and $npiProc.ExitCode -ne 0) {
                 Write-InstallerLog -Level "WARN" -Action "NVIDIA" -Message "nvidiaProfileInspector завершился с кодом $($npiProc.ExitCode)."
             } else {
-                Write-InstallerLog -Level "SUCCESS" -Action "NVIDIA" -Message "Профиль драйвера NVIDIA применён (NV-Esports-Ultimate: выбор фильтрации от приложения, Low Latency, VSync Off)."
+                Write-InstallerLog -Level "SUCCESS" -Action "NVIDIA" -Message "Профиль драйвера NVIDIA применён (NV-Global-Gaming: выбор фильтрации от приложения, Low Latency, VSync Off)."
             }
         }
     } catch {

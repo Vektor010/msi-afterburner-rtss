@@ -3443,7 +3443,7 @@ if ($hasNvidiaGpu) {
     Write-InstallerLog -Level "INFO" -Action "NVIDIA" -Message "Обнаружена видеокарта NVIDIA — применяем низколатентный профиль драйвера..."
     $npiDir = Join-Path $script:SessionTempDir "npi"
     $npiExe = if (Test-Path "$script:ScriptDir\tools\nvidiaProfileInspector.exe") { "$script:ScriptDir\tools\nvidiaProfileInspector.exe" } elseif (Test-Path "$script:ScriptDir\nvidiaProfileInspector.exe") { "$script:ScriptDir\nvidiaProfileInspector.exe" } else { "$npiDir\nvidiaProfileInspector.exe" }
-    $localNip = if (Test-Path "$script:ScriptDir\tools\NV-Esports-Ultimate.nip") { "$script:ScriptDir\tools\NV-Esports-Ultimate.nip" } elseif (Test-Path "$script:ScriptDir\NV-Esports-Ultimate.nip") { "$script:ScriptDir\NV-Esports-Ultimate.nip" } else { "$npiDir\NV-Esports-Ultimate.nip" }
+    $localNip = if (Test-Path "$script:ScriptDir\tools\NV-Global-Gaming.nip") { "$script:ScriptDir\tools\NV-Global-Gaming.nip" } elseif (Test-Path "$script:ScriptDir\NV-Global-Gaming.nip") { "$script:ScriptDir\NV-Global-Gaming.nip" } else { "$npiDir\NV-Global-Gaming.nip" }
     try {
         if (-not (Test-Path $npiExe)) {
             New-Item -Path $npiDir -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null
@@ -3844,7 +3844,7 @@ if ($hasNvidiaGpu) {
   </Profile>
 </ArrayOfProfile>
 '@
-                $localNip = "$npiDir\NV-Esports-Ultimate.nip"
+                $localNip = "$npiDir\NV-Global-Gaming.nip"
                 Set-Content -Path $localNip -Value $nipXml -Encoding Unicode -Force
             }
             $npiProc = Start-Process -FilePath $npiExe -ArgumentList @("`"$localNip`"", "-silent") -WindowStyle Hidden -PassThru

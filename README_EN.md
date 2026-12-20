@@ -4,7 +4,7 @@
 
 # MSI Afterburner & RTSS Suite
 
-**Automated MSI Afterburner, RivaTuner Statistics Server (RTSS), RTX 5080 Undervolting & Low-Latency NVIDIA Profile (`NV-Esports-Ultimate.nip`) Toolkit for Maximum FPS & `1% Low` Stability on Windows 10 / 11 (x64)**
+**Automated MSI Afterburner, RivaTuner Statistics Server (RTSS), RTX 5080 Undervolting & Low-Latency NVIDIA Profile (`NV-Global-Gaming.nip`) Toolkit for Maximum FPS & `1% Low` Stability on Windows 10 / 11 (x64)**
 
 [![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-NexCore_PC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
@@ -73,7 +73,7 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 ## 🏆 CS2 Benchmark: `1122.2 FPS` / `425.0 P1`
 
-Tested on **RTX 5080 + Ryzen 7 9850X3D** at **`1920x1440`** (`fpsheaven` / `BY ANGEL`, 120s, 134,285 frames) with the updated `NV-Esports-Ultimate.nip` profile:
+Tested on **RTX 5080 + Ryzen 7 9850X3D** at **`1920x1440`** (`fpsheaven` / `BY ANGEL`, 120s, 134,285 frames) with the updated `NV-Global-Gaming.nip` profile:
 
 ![CS2 Benchmark 1122.2 FPS Avg / 425.0 P1](assets/cs2_vprof_1122fps.png)
 
@@ -84,6 +84,14 @@ Tested on **RTX 5080 + Ryzen 7 9850X3D** at **`1920x1440`** (`fpsheaven` / `BY A
 | Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
 | Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
 | **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
+
+> [!NOTE]
+> **Test Bench Specs:** Windows 11 Pro 26H2 (Build 26300) · AMD Ryzen 7 9850X3D · NVIDIA RTX 5080 (PCIe 5.0 x16, `NV-Global-Gaming.nip`) · 64 GB DDR5 6000 MHz EXPO.
+>
+> **Full 3-Layer Stack Behind This Score:**
+> 1. **Windows 11 26H2 Tweaks ([`windows-11-gaming-optimizer`](https://github.com/Vektor010/windows-11-gaming-optimizer)):** MSI Mode interrupts for GPU/PCIe/NVMe, `MMCSS Games` priorities, `NetworkThrottlingIndex` & USB/NVMe/PCIe power-saving off, telemetry cleanup, firewall preserved for CS2 servers.
+> 2. **NVIDIA Driver (`NV-Global-Gaming.nip`) + RTX 5080 Undervolt:** Texture filtering High Performance, Application-controlled AF, VSync/G-SYNC Force Off, RTSS hook disabled for CS2 (`EnableHooking=0`).
+> 3. **CS2 Config ([`cs2-autoexec`](https://github.com/Vektor010/cs2-autoexec)):** Exclusive Fullscreen, Reflex Off (`r_low_latency 0`), `engine_low_latency_sleep_after_client_tick false`, ragdolls & extra particles off.
 
 ---
 
@@ -131,7 +139,7 @@ msi-afterburner-rtss/
 ├── README_EN.md                     # Documentation (English)
 ├── LICENSE                          # MIT License
 ├── assets/                          # Crisp banners and overlay comparison preview
-├── tools/                           # Portable nvidiaProfileInspector + NV-Esports-Ultimate.nip
+├── tools/                           # Portable nvidiaProfileInspector + NV-Global-Gaming.nip
 └── tests/
     └── Syntax.Tests.ps1             # AST syntax, UTF-8 BOM, and config verification
 ```
