@@ -4,7 +4,7 @@
 
 # MSI Afterburner & RTSS Suite
 
-**Автоматическая настройка оверлея, мониторинга и профилей производительности для Windows 10 / 11 (x64)**
+**Автоматическая настройка MSI Afterburner, RivaTuner Statistics Server (RTSS), андервольтинга RTX 5080 и низколатентного профиля NVIDIA (`Low Input Lag`) для максимального FPS и стабильного `1% Low` в CS2 и играх на Windows 10 / 11 (x64)**
 
 [![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-NexCore_PC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
@@ -16,7 +16,7 @@
 
 **🇷🇺 Русский** &nbsp;•&nbsp; [🇬🇧 English](README_EN.md)
 <br><br>
-[Быстрый старт](#-быстрый-старт) &nbsp;•&nbsp; [Какой пресет выбрать](#-сравнение-пресетов) &nbsp;•&nbsp; [Управление](#-горячие-клавиши) &nbsp;•&nbsp; [FAQ](#-частые-вопросы) &nbsp;•&nbsp; [Telegram-канал](https://t.me/nexcorepc)
+[Быстрый старт](#-быстрый-старт) &nbsp;•&nbsp; [Тест FPS в CS2](#-результат-в-cs2-11222-fps--4250-p1) &nbsp;•&nbsp; [Какой пресет выбрать](#-сравнение-пресетов) &nbsp;•&nbsp; [Управление](#-горячие-клавиши) &nbsp;•&nbsp; [FAQ](#-частые-вопросы) &nbsp;•&nbsp; [Telegram-канал](https://t.me/nexcorepc)
 
 </div>
 
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Быстрый старт
 
-1. Скачайте релиз [**v1.2.1**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (или клонируйте репозиторий).
+1. Скачайте релиз [**v1.2.2**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (или клонируйте репозиторий).
 2. Откройте **PowerShell от имени Администратора** в папке со скриптами и выполните:
 
 ```powershell
@@ -66,6 +66,29 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 > [!IMPORTANT]
 > **Защита видеокарты от случайного разгона:** кривые андервольта/разгона (`VFCurve` и смещение памяти) в пресетах `NextGen` и `Moi` применяются **только** при точном обнаружении `PCI Device ID` видеокарты **RTX 5080 (`DEV_2C02`)**. На всех остальных картах NVIDIA, AMD и Intel частоты и вольтаж остаются строго в стоке.
+
+---
+
+---
+
+## 🏆 Результат в CS2: `1122.2 FPS` / `425.0 P1`
+
+Тест на **RTX 5080 + Ryzen 7 9850X3D** в разрешении **`1920x1440`** (карта `fpsheaven` / `BY ANGEL`, 120 секунд, 134 285 кадров) после применения обновлённого профиля драйвера NVIDIA (`NV-Esports-Ultimate.nip`):
+
+<div align="center">
+  <img src="assets/cs2_benchmark_1122fps.png" alt="CS2 Benchmark 1122.2 FPS Avg / 425.0 P1" width="680"/>
+</div>
+
+<br/>
+
+| Этап настройки | Средний FPS (`Avg`) | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
+| :--- | :---: | :---: | :---: |
+| До оптимизации (старый `.nip` + Reflex Boost + окно) | `1018.3` | `394.2` | `0.98 / 2.54 мс` |
+| Полный экран + Reflex Выкл (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 мс` |
+| **Финал: новый профиль NVIDIA + выбор фильтрации от игры** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 мс`** |
+
+> [!NOTE]
+> В профиле `NV-Esports-Ultimate.nip` (63 параметра) выставлено `Texture filtering - Quality = High performance (20)`, `Anisotropic filtering mode = Application-controlled (0)` (без пикселей под углом), `Vertical Sync = Force off`, `G-SYNC = Off`, а в RTSS прописан полный список исключений античитов и игр (`CS2.exe.cfg`, `AyuGram`, `Discord`, `Deadlock`, `cod` и др.).
 
 ---
 

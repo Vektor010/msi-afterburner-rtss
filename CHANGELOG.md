@@ -2,7 +2,7 @@
 
 All notable changes to **MSI Afterburner & RTSS Automated Suite** are documented in this file.
 
-## [1.2.1] - 2026-12-20
+## [1.2.2] - 2026-12-20
 
 ### Fixed & Improved
 - **Repaired `tools/NV-Esports-Ultimate.nip`:** Fixed corrupted mixed UTF-8/UTF-16 XML encoding and upgraded to the 63-setting low-latency NVIDIA profile (`Texture filtering - Quality = High performance (20)`, `Anisotropic filtering mode = Application-controlled (0)`, `Vertical Sync = Force off (138504007)`, `G-SYNC = Off`).

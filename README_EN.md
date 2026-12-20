@@ -4,7 +4,7 @@
 
 # MSI Afterburner & RTSS Suite
 
-**Automated Gaming Overlay, Per-Core Telemetry & Clean Setup Toolkit for Windows 10 / 11 (x64)**
+**Automated MSI Afterburner, RivaTuner Statistics Server (RTSS), RTX 5080 Undervolting & Low-Latency NVIDIA Profile (`NV-Esports-Ultimate.nip`) Toolkit for Maximum FPS & `1% Low` Stability on Windows 10 / 11 (x64)**
 
 [![Release](https://img.shields.io/github/v/release/Vektor010/msi-afterburner-rtss?color=00D9FF&label=Release&logo=github&style=for-the-badge)](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-NexCore_PC-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/nexcorepc)
@@ -16,7 +16,7 @@
 
 [🇷🇺 Русский](README.md) &nbsp;•&nbsp; **🇬🇧 English**
 <br><br>
-[Quick Start](#-quick-start) &nbsp;•&nbsp; [Presets Comparison](#-presets-comparison) &nbsp;•&nbsp; [Hotkeys](#-hotkeys) &nbsp;•&nbsp; [FAQ](#-faq) &nbsp;•&nbsp; [Telegram Channel](https://t.me/nexcorepc)
+[Quick Start](#-quick-start) &nbsp;•&nbsp; [CS2 FPS Benchmark](#-cs2-benchmark-11222-fps--4250-p1) &nbsp;•&nbsp; [Presets Comparison](#-presets-comparison) &nbsp;•&nbsp; [Hotkeys](#-hotkeys) &nbsp;•&nbsp; [FAQ](#-faq) &nbsp;•&nbsp; [Telegram Channel](https://t.me/nexcorepc)
 
 </div>
 
@@ -55,7 +55,7 @@ flowchart LR
 
 ## Quick Start
 
-1. Download [**v1.2.1**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (or clone the repository).
+1. Download [**v1.2.2**](https://github.com/Vektor010/msi-afterburner-rtss/releases/latest) (or clone the repository).
 2. Open **PowerShell as Administrator** inside the folder and run:
 
 ```powershell
@@ -66,6 +66,26 @@ powershell -ExecutionPolicy Bypass -File .\Setup.ps1
 
 > [!IMPORTANT]
 > **GPU Safety Guard:** Voltage/frequency curves (`VFCurve`) and memory offsets in `NextGen` and `Moi` are applied **only** when an **RTX 5080 (`DEV_2C02`)** is detected. All other NVIDIA, AMD, and Intel GPUs remain strictly at stock clocks and voltages.
+
+---
+
+---
+
+## 🏆 CS2 Benchmark: `1122.2 FPS` / `425.0 P1`
+
+Tested on **RTX 5080 + Ryzen 7 9850X3D** at **`1920x1440`** (`fpsheaven` / `BY ANGEL`, 120s, 134,285 frames) with the updated `NV-Esports-Ultimate.nip` profile:
+
+<div align="center">
+  <img src="assets/cs2_benchmark_1122fps.png" alt="CS2 Benchmark 1122.2 FPS Avg / 425.0 P1" width="680"/>
+</div>
+
+<br/>
+
+| Stage | Avg FPS | 1% Low (`P1`) | `FrameTotal` (`Avg / P99`) |
+| :--- | :---: | :---: | :---: |
+| Baseline (Old `.nip` + Reflex Boost + Borderless) | `1018.3` | `394.2` | `0.98 / 2.54 ms` |
+| Exclusive Fullscreen + Reflex Off (`r_low_latency 0`) | `1096.0` | `389.5` | `0.91 / 2.57 ms` |
+| **Final: Updated NVIDIA Profile + App-Controlled AF** | **`1122.2`** | **`425.0`** | **`0.89 / 2.35 ms`** |
 
 ---
 
