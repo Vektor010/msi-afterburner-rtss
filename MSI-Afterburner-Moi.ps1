@@ -9,6 +9,12 @@ param(
 )
 
 # --- 1. ОКРУЖЕНИЕ, ИНЖЕНЕРНЫЙ ЛОГ И ОЧИСТКА TEMP ---
+$utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+[Console]::InputEncoding  = $utf8NoBom
+[Console]::OutputEncoding = $utf8NoBom
+$OutputEncoding           = $utf8NoBom
+$PSDefaultParameterValues['Out-File:Encoding'] = 'utf8'
+try { if ([Environment]::UserInteractive) { & chcp.com 65001 2>$null | Out-Null } } catch {}
 $script:InstallTimer = [System.Diagnostics.Stopwatch]::StartNew()
 $script:EnableDebug = $DebugMode -or ($env:NEXCORE_DEBUG -eq "1")
 $script:ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { (Get-Location).Path }
@@ -208,18 +214,27 @@ if ($isMsiInstalled -and $isRtssInstalled) {
 
     Write-InstallerLog -Level "INFO" -Action "Install" -Message "Тихая установка MSI Afterburner и RTSS (блокируем веб-загрузчики DirectX/VC++)..."
     $ifeo = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options"
-    $redistList = @("dxwebsetup.exe", "VCRedistWebSetup.exe", "vc_redist.x86.exe", "vc_redist.x64.exe")
+    $redistList = @("dxwebsetup.exe", "VCRedistWebSetup.exe", "vc_redist.x86.exe", "vc_redist.x64.exe", "vcredist_x86.exe", "vcredist_x64.exe")
     foreach ($exe in $redistList) {
         New-Item -Path "$ifeo\$exe" -Force | Out-Null
-        Set-ItemProperty -Path "$ifeo\$exe" -Name "Debugger" -Value "rundll32.exe"
+        Set-ItemProperty -Path "$ifeo\$exe" -Name "Debugger" -Value "cmd.exe /c exit 0"
     }
     try {
-        Start-Process -FilePath $AbSetup -ArgumentList "/S" -WindowStyle Hidden -Wait
+        $abProc = Start-Process -FilePath $AbSetup -ArgumentList "/S" -WindowStyle Hidden -PassThru
+        if ($abProc -and -not $abProc.WaitForExit(120000)) {
+            Write-InstallerLog -Level "WARN" -Action "Install" -Message "Таймаут ожидания установщика MSI Afterburner (120 сек) — принудительное завершение."
+            try { $abProc.Kill() } catch {}
+        }
         $rtssSetup = "$MsiDir\Redist\RTSSSetup.exe"
         if (Test-Path $rtssSetup) {
-            Start-Process -FilePath $rtssSetup -ArgumentList "/S" -WindowStyle Hidden -Wait
+            $rtssSetupProc = Start-Process -FilePath $rtssSetup -ArgumentList "/S" -WindowStyle Hidden -PassThru
+            if ($rtssSetupProc -and -not $rtssSetupProc.WaitForExit(120000)) {
+                Write-InstallerLog -Level "WARN" -Action "Install" -Message "Таймаут ожидания установщика RTSS (120 сек) — принудительное завершение."
+                try { $rtssSetupProc.Kill() } catch {}
+            }
         }
     } finally {
+        Get-Process -Name "dxwebsetup", "VCRedistWebSetup", "vc_redist.x86", "vc_redist.x64", "vcredist_x86", "vcredist_x64" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         foreach ($exe in $redistList) {
             Remove-Item -Path "$ifeo\$exe" -Recurse -Force -ErrorAction SilentlyContinue
         }
@@ -1904,12 +1919,34 @@ Timestamp=04-06-2026, 17:56:18
 "@
 Set-Content -Path "$env:SystemDrive\Program Files (x86)\RivaTuner Statistics Server\Profiles\Global" -Value $Global -Force
 
-# Исключения RTSS (MTA/GTA SA, CS2 — отключение хука)
+# Исключения RTSS (онлайн-игры, мессенджеры, античиты, GTA 6 — отключение хука от фризов)
 $RtssNoHook = @"
 [Hooking]
 EnableHooking=0
+[OSD]
+EnableOSD=0
+[Framerate]
+Limit=0
 "@
-foreach ($Excl in @("gta_sa.exe.cfg", "proxy_sa.exe.cfg", "Multi Theft Auto.exe.cfg", "CS2.exe.cfg", "Yurigram.exe.cfg", "Telegram.exe.cfg", "destiny2.exe.cfg", "VALORANT-Win64-Shipping.exe.cfg", "League of Legends.exe.cfg", "bf6.exe.cfg", "BF2042.exe.cfg", "FC25.exe.cfg", "FC26.exe.cfg", "r5apex.exe.cfg", "FortniteClient-Win64-Shipping.exe.cfg", "RustClient.exe.cfg", "EscapeFromTarkov.exe.cfg", "RainbowSix.exe.cfg", "RainbowSix_BE.exe.cfg", "start_protected_game.exe.cfg")) {
+$rtssExclusions = @(
+    "cs2.exe.cfg", "csgo.exe.cfg", "hl2.exe.cfg",
+    "Telegram.exe.cfg", "Yurigram.exe.cfg", "AyuGram.exe.cfg",
+    "Discord.exe.cfg", "DiscordPTB.exe.cfg", "DiscordCanary.exe.cfg", "Vesktop.exe.cfg", "Equibop.exe.cfg",
+    "GTA6.exe.cfg", "gta_sa.exe.cfg", "proxy_sa.exe.cfg", "Multi Theft Auto.exe.cfg", "FiveM.exe.cfg", "ragemp_v.exe.cfg", "altv-client.exe.cfg",
+    "VALORANT-Win64-Shipping.exe.cfg", "vgtray.exe.cfg",
+    "FortniteClient-Win64-Shipping.exe.cfg",
+    "r5apex.exe.cfg", "r5apex_dx12.exe.cfg",
+    "dota2.exe.cfg", "Deadlock.exe.cfg",
+    "Overwatch.exe.cfg", "Marvel-Win64-Shipping.exe.cfg",
+    "TslGame.exe.cfg", "cod.exe.cfg", "Warzone.exe.cfg",
+    "League of Legends.exe.cfg", "destiny2.exe.cfg",
+    "bf6.exe.cfg", "BF2042.exe.cfg", "FC25.exe.cfg", "FC26.exe.cfg",
+    "RustClient.exe.cfg", "EscapeFromTarkov.exe.cfg", "EscapeFromTarkov_BE.exe.cfg",
+    "RainbowSix.exe.cfg", "RainbowSix_BE.exe.cfg",
+    "RobloxPlayerBeta.exe.cfg", "GenshinImpact.exe.cfg", "Wuthering Waves.exe.cfg",
+    "start_protected_game.exe.cfg", "EasyAntiCheat.exe.cfg", "EasyAntiCheat_EOS.exe.cfg", "BEService.exe.cfg"
+)
+foreach ($Excl in $rtssExclusions) {
     Set-Content -Path "$env:SystemDrive\Program Files (x86)\RivaTuner Statistics Server\Profiles\$Excl" -Value $RtssNoHook -Encoding Ascii -Force
 }
 
@@ -3410,21 +3447,9 @@ if ($hasNvidiaGpu) {
     try {
         if (-not (Test-Path $npiExe)) {
             New-Item -Path $npiDir -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             $npiZip = Join-Path $script:SessionTempDir "nvidiaProfileInspector.zip"
-            $zipUrl = $null
-            try {
-                $rel = Invoke-WebRequest -Uri "https://github.com/Orbmu2k/nvidiaProfileInspector/releases/latest" -UseBasicParsing -TimeoutSec 15
-                $tag = $rel.BaseResponse.ResponseUri.AbsoluteUri.Split('/')[-1]
-                $assets = (Invoke-WebRequest -Uri "https://github.com/Orbmu2k/nvidiaProfileInspector/releases/expanded_assets/$tag" -UseBasicParsing -TimeoutSec 15).Content
-                $m = [regex]::Match($assets, 'href="(/Orbmu2k/nvidiaProfileInspector/releases/download/[^"]+\.zip)"')
-                if ($m.Success) { $zipUrl = "https://github.com" + $m.Groups[1].Value }
-            } catch { }
-            if (-not $zipUrl) { $zipUrl = "https://github.com/Orbmu2k/nvidiaProfileInspector/releases/download/2.4.0.4/nvidiaProfileInspector.zip" }
-            Invoke-WebRequest -Uri $zipUrl -OutFile $npiZip -UseBasicParsing -TimeoutSec 20
+            Invoke-WebRequest -Uri "https://github.com/Orbmu2k/nvidiaProfileInspector/releases/download/2.4.0.4/nvidiaProfileInspector.zip" -OutFile $npiZip -UseBasicParsing -TimeoutSec 10
             Expand-Archive -Path $npiZip -DestinationPath $npiDir -Force
-            $foundNpi = Get-ChildItem -Path $npiDir -Filter "nvidiaProfileInspector.exe" -Recurse -File | Select-Object -First 1
-            if ($foundNpi -and ($foundNpi.FullName -ne $npiExe)) { Copy-Item $foundNpi.FullName $npiExe -Force }
             Remove-Item $npiZip -Force -ErrorAction SilentlyContinue
         }
         if (Test-Path $npiExe) {
@@ -3820,7 +3845,7 @@ if ($hasNvidiaGpu) {
 </ArrayOfProfile>
 '@
                 $localNip = "$npiDir\NV-Esports-Ultimate.nip"
-                [System.IO.File]::WriteAllText($localNip, $nipXml, [System.Text.Encoding]::Unicode)
+                Set-Content -Path $localNip -Value $nipXml -Encoding Unicode -Force
             }
             $npiProc = Start-Process -FilePath $npiExe -ArgumentList @("`"$localNip`"", "-silent") -WindowStyle Hidden -PassThru
             if ($npiProc -and -not $npiProc.WaitForExit(15000)) {
@@ -3829,7 +3854,7 @@ if ($hasNvidiaGpu) {
             } elseif ($npiProc -and $npiProc.ExitCode -ne 0) {
                 Write-InstallerLog -Level "WARN" -Action "NVIDIA" -Message "nvidiaProfileInspector завершился с кодом $($npiProc.ExitCode)."
             } else {
-                Write-InstallerLog -Level "SUCCESS" -Action "NVIDIA" -Message "Профиль драйвера NVIDIA применён (NV-Esports-Ultimate: выбор фильтрации от приложения, Low Latency, VSync Off)."
+                Write-InstallerLog -Level "SUCCESS" -Action "NVIDIA" -Message "Профиль драйвера NVIDIA применён (NV-Global-Gaming: выбор фильтрации от приложения, Low Latency, VSync Off)."
             }
         }
     } catch {
@@ -3913,9 +3938,9 @@ Write-Host "`n==================================================================
 Write-Host "   ГОТОВО • MSI Afterburner + RTSS («Moi» Поядерный OSD)           " -ForegroundColor Green
 Write-Host "====================================================================" -ForegroundColor Green
 Write-Host ("   MSI Afterburner  : " + $(if ($msiProc) { "Работает в трее (PID: $($msiProc.Id))" } else { "Не запущен" })) -ForegroundColor White
-Write-Host ("   RivaTuner (RTSS) : " + $(if ($chkEnableServer -eq "0") { "Отвязан от Afterburner (запуск вручную из «Пуск»)" } else { "Автозапуск с Afterburner" })) -ForegroundColor White
+Write-Host ("   RivaTuner (RTSS) : " + $(if ($chkEnableServer -eq "1") { "Запускается с Afterburner и виден в трее" } else { "Отвязан от Afterburner (запуск вручную из «Пуск»)" })) -ForegroundColor White
 Write-Host ("   Иконка RTSS      : " + $(if ($chkSingleTray -eq "0") { "Видна в трее при запуске RTSS" } else { "Скрыта" })) -ForegroundColor White
-Write-Host ("   Оверлей в играх  : " + $(if ($chkEnableOSD -eq "0") { "Выключен по умолчанию -> Вкл/Выкл: Alt + 1" } else { "Включён -> Alt + 1" })) -ForegroundColor Cyan
+Write-Host ("   Оверлей в играх  : " + $(if ($chkEnableOSD -eq "1") { "Включён по умолчанию -> Скрыть/Показать: Alt + 1" } else { "Выключен по умолчанию -> Вкл/Выкл: Alt + 1" })) -ForegroundColor Cyan
 Write-Host ("   Профили GPU      : Alt + F1 (Профиль 1) / Alt + F2 (Профиль 2)") -ForegroundColor Cyan
 Write-Host ("   Мусор и TEMP     : Всё очищено (%TEMP% чист, папки Logs нет)") -ForegroundColor Gray
 Write-Host ("   Время настройки  : $totalSec сек") -ForegroundColor Green
